@@ -1,5 +1,5 @@
 import axios from "axios";
-import cheerio from "cheerio";
+import * as cheerio from "cheerio";
 import dotenv from "dotenv";
 
 // Define .env config
@@ -83,11 +83,12 @@ export default class ProductsController {
 		const buy_now = false || req.query.buy_now;
 
 		let product_name = req.query.product_name;
-		if (typeof product_name !== 'string') {
+		if (typeof product_name !== "string") {
 			return res.status(400).json({
 				error: "Invalid product name",
 				details: "Product name must be a string",
 			});
+		}
 
 		let domain = SERVER;
 		try {
@@ -114,7 +115,10 @@ export default class ProductsController {
 				link.concat("&rt=nc&LH_BIN=1");
 			}
 
-			if (typeof product_name === 'string' && product_name.length >= MINIMUM_OF_LETTERS) {
+			if (
+				typeof product_name === "string" &&
+				product_name.length >= MINIMUM_OF_LETTERS
+			) {
 				axios(link)
 					.then((response) => {
 						const html = response.data;
@@ -271,8 +275,8 @@ export default class ProductsController {
 	static async getProductById(req, res) {
 		// Validate and sanitize the id parameter
 		const id = req.params.id;
-		const sanitizedId = id.replace(/[^a-zA-Z0-9]/g, '');
-		
+		const sanitizedId = id.replace(/[^a-zA-Z0-9]/g, "");
+
 		const country = req.query.country || "https://www.ebay.com";
 
 		let domain = SERVER;
@@ -398,7 +402,7 @@ export default class ProductsController {
 
 						const qtd = $(element)
 							.find(
-								"div.x-quantity__availability.evo > span.ux-textspans.ux-textspans--SECONDARY"
+								"div.x-quantity__availability > span.ux-textspans.ux-textspans--SECONDARY"
 							)
 							.text()
 							.split(/(available)+/g);
@@ -478,7 +482,18 @@ export default class ProductsController {
 								.replace(/_/g, " ")
 								.replace(/-/g, " "),
 							link: link,
-							quantity_available: quantity_available,
+							quantity_available:
+								// quantity_available.split(" ")[0].length > 0
+								// 	? quantity_available.split(" ")[0]
+								// 	: quantity_available === "undefined"
+								// 	? "uninformed"
+								// 	: "uninformed",
+								quantity_available === "undefined"
+									? "uninformed"
+									: quantity_available.split(" ")[0].length >
+									  0
+									? quantity_available.split(" ")[0]
+									: "uninformed",
 							price:
 								price.length > 0
 									? price.replace(/[\r\n\t]/gm, "")
