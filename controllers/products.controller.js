@@ -483,17 +483,10 @@ export default class ProductsController {
 								.replace(/-/g, " "),
 							link: link,
 							quantity_available:
-								// quantity_available.split(" ")[0].length > 0
-								// 	? quantity_available.split(" ")[0]
-								// 	: quantity_available === "undefined"
-								// 	? "uninformed"
-								// 	: "uninformed",
 								quantity_available === "undefined"
 									? "uninformed"
-									: quantity_available.split(" ")[0].length >
-									  0
-									? quantity_available.split(" ")[0]
-									: "uninformed",
+									: quantity_available.match(/\d+/)?.[0] ||
+									  "uninformed",
 							price:
 								price.length > 0
 									? price.replace(/[\r\n\t]/gm, "")
