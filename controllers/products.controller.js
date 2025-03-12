@@ -402,7 +402,7 @@ export default class ProductsController {
 
 						const qtd = $(element)
 							.find(
-								"div.x-quantity__availability.evo > span.ux-textspans.ux-textspans--SECONDARY"
+								"div.x-quantity__availability > span.ux-textspans.ux-textspans--SECONDARY"
 							)
 							.text()
 							.split(/(available)+/g);
@@ -482,7 +482,8 @@ export default class ProductsController {
 								.replace(/_/g, " ")
 								.replace(/-/g, " "),
 							link: link,
-							quantity_available: quantity_available,
+							quantity_available:
+								quantity_available.split(" ")[0],
 							price:
 								price.length > 0
 									? price.replace(/[\r\n\t]/gm, "")
