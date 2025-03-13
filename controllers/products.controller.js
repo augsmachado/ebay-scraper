@@ -484,9 +484,9 @@ export default class ProductsController {
 							link: link,
 							quantity_available:
 								quantity_available === "undefined"
-									? "uninformed"
+									? "1"
 									: quantity_available.match(/\d+/)?.[0] ||
-									  "uninformed",
+									  "1",
 							price:
 								price.length > 0
 									? price.replace(/[\r\n\t]/gm, "")
