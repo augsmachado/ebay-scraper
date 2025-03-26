@@ -464,7 +464,8 @@ export default class ProductsController {
 							.trim();
 
 						const upc = $(
-							"div#viTabs_0_is > div.ux-layout-section-module-evo > div.ux-layout-section-evo.ux-layout-section--features > div.ux-layout-section-evo__item.ux-layout-section-evo__item--table-view > div.ux-layout-section-evo__row > div.ux-layout-section-evo__col > dl.ux-labels-values.ux-labels-values--inline.col-6.ux-labels-values__column-last-row.ux-labels-values--upc > dd.ux-labels-values__values > div.ux-labels-values__values-content"
+							//"div#viTabs_0_is > div.ux-layout-section-module-evo > div.ux-layout-section-evo.ux-layout-section--features > div.ux-layout-section-evo__item.ux-layout-section-evo__item--table-view > div.ux-layout-section-evo__row > div.ux-layout-section-evo__col > dl.ux-labels-values.ux-labels-values--inline.col-6.ux-labels-values__column-last-row.ux-labels-values--upc > dd.ux-labels-values__values > div.ux-labels-values__values-content > div > span.ux-textspans"
+							"div#viTabs_0_is > div.ux-layout-section-module-evo__container > div.ux-layout-section-module-evo > div.ux-layout-section-evo.ux-layout-section--features > div.ux-layout-section-evo__item.ux-layout-section-evo__item--table-view > div.ux-layout-section-evo__row > div.ux-layout-section-evo__col > dl.ux-labels-values.ux-labels-values--inline.col-6.ux-labels-values--upc > dd.ux-labels-values__values > div.ux-labels-values__values-content"
 						)
 							.text()
 							.trim();
