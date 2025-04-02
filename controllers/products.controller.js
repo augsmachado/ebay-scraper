@@ -400,16 +400,28 @@ export default class ProductsController {
 							.text()
 							.trim();
 
-						const qtd = $(element)
+						const qtd_available = $(element)
 							.find(
-								"div.x-quantity__availability > span.ux-textspans.ux-textspans--SECONDARY"
+								"div#qtyAvailability > span.ux-textspans.ux-textspans--SECONDARY"
 							)
 							.text()
 							.split(/(available)+/g);
 
 						const quantity_available =
-							qtd[0].trim().length > 0
-								? qtd[0].trim().concat(" available")
+							qtd_available[0].trim().length > 0
+								? qtd_available[0].trim().concat(" available")
+								: "undefined";
+
+						const qtd_sold = $(element)
+							.find(
+								"div#qtyAvailability > span.ux-textspans.ux-textspans--BOLD.ux-textspans--EMPHASIS"
+							)
+							.text()
+							.split(/("sold")+/g);
+
+						const quantity_sold =
+							qtd_sold[0].trim().length > 0
+								? qtd_sold[0].trim().concat(" sold")
 								: "undefined";
 
 						const price = $(element)
@@ -488,6 +500,12 @@ export default class ProductsController {
 									? "1"
 									: quantity_available.match(/\d+/)?.[0] ||
 									  "1",
+							quantity_sold:
+								typeof quantity_sold === "undefined" ||
+								quantity_sold === null ||
+								quantity_sold === "undefined"
+									? "uninformed"
+									: quantity_sold.match(/\d+/)?.[0],
 							price:
 								price.length > 0
 									? price.replace(/[\r\n\t]/gm, "")
