@@ -108,7 +108,8 @@ export default class ProductsController {
 		const api_key = Buffer.from(headers, "base64").toString();
 
 		if (api_key === API_KEY) {
-			let link = `${domain}/sch/i.html?_fromR40&_nkw=${product_name}&_sacat=0&_pgn=${page_number}`;
+			//let link = `${domain}/sch/i.html?_fromR40&_nkw=${product_name}&_sacat=0&_pgn=${page_number}`;
+			let link = `${domain}/sch/i.html?_nkw=${product_name}&_sacat=0&_from=R33&_ipg=240&_sop=12&_pgn=${page_number}&rt=nc`;
 
 			// Add filter buy now
 			if (buy_now == true) {
