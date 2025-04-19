@@ -8,73 +8,25 @@ const SERVER = process.env.SERVER_BASE_URL;
 const API_KEY = process.env.API_KEY;
 const MINIMUM_OF_LETTERS = 2;
 
-// Define ebay_subdomains
-const subdomains = [
-	{
-		ebay_domain: "https://www.ebay.com.au",
-		country: "australia",
-	},
-	{
-		ebay_domain: "https://www.ebay.at",
-		country: "austria",
-	},
-	{
-		ebay_domain: "https://www.ebay.ca",
-		country: "canada",
-	},
-	{
-		ebay_domain: "https://www.ebay.fr",
-		country: "france",
-	},
-	{
-		ebay_domain: "https://www.ebay.de",
-		country: "germany",
-	},
-	{
-		ebay_domain: "https://www.ebay.com.hk",
-		country: "hong kong",
-	},
-	{
-		ebay_domain: "https://www.ebay.ie",
-		country: "ireland",
-	},
-	{
-		ebay_domain: "https://www.ebay.it",
-		country: "italy",
-	},
-	{
-		ebay_domain: "https://www.ebay.com.my",
-		country: "malaysia",
-	},
-	{
-		ebay_domain: "https://www.ebay.nl",
-		country: "netherlands",
-	},
-	{
-		ebay_domain: "https://www.ebay.ph",
-		country: "philippines",
-	},
-	{
-		ebay_domain: "https://www.ebay.pl",
-		country: "poland",
-	},
-	{
-		ebay_domain: "https://www.ebay.com.sg",
-		country: "singapore",
-	},
-	{
-		ebay_domain: "https://www.ebay.es",
-		country: "spain",
-	},
-	{
-		ebay_domain: "https://www.ebay.ch",
-		country: "switzerland",
-	},
-	{
-		ebay_domain: "https://www.ebay.co.uk",
-		country: "united kingdom",
-	},
-];
+// Define ebay subdomains
+const subdomainsMap = {
+	australia: "https://www.ebay.com.au",
+	austria: "https://www.ebay.at",
+	canada: "https://www.ebay.ca",
+	france: "https://www.ebay.fr",
+	germany: "https://www.ebay.de",
+	"hong kong": "https://www.ebay.com.hk",
+	ireland: "https://www.ebay.ie",
+	italy: "https://www.ebay.it",
+	malaysia: "https://www.ebay.com.my",
+	netherlands: "https://www.ebay.nl",
+	philippines: "https://www.ebay.ph",
+	poland: "https://www.ebay.pl",
+	singapore: "https://www.ebay.com.sg",
+	spain: "https://www.ebay.es",
+	switzerland: "https://www.ebay.ch",
+	"united kingdom": "https://www.ebay.co.uk",
+};
 
 export default class ProductsController {
 	static async getProducts(req, res) {
@@ -89,19 +41,7 @@ export default class ProductsController {
 			});
 		}
 
-		let domain = SERVER;
-		try {
-			for (let i = 0; i < subdomains.length; i++) {
-				if (subdomains[i].country === country.toLowerCase()) {
-					domain = subdomains[i].ebay_domain;
-				}
-			}
-		} catch (err) {
-			res.status(404).json({
-				error: "Domain not found",
-				details: `${err}`,
-			});
-		}
+		const domain = subdomainsMap[country.toLowerCase()] || SERVER;
 
 		const headers = req.headers["x-api-key"];
 		const api_key = Buffer.from(headers, "base64").toString();
@@ -267,19 +207,7 @@ export default class ProductsController {
 
 		const country = req.query.country || "https://www.ebay.com";
 
-		let domain = SERVER;
-		try {
-			for (let i = 0; i < subdomains.length; i++) {
-				if (subdomains[i].country === country.toLowerCase()) {
-					domain = subdomains[i].ebay_domain;
-				}
-			}
-		} catch (err) {
-			res.status(404).json({
-				error: "Domain not found",
-				details: `${err}`,
-			});
-		}
+		const domain = subdomainsMap[country.toLowerCase()] || SERVER;
 
 		const headers = req.headers["x-api-key"];
 		const api_key = Buffer.from(headers, "base64").toString();
@@ -555,19 +483,7 @@ export default class ProductsController {
 		const id = req.params.id;
 		const country = req.query.country || "https://www.ebay.com";
 
-		let domain = SERVER;
-		try {
-			for (let i = 0; i < subdomains.length; i++) {
-				if (subdomains[i].country === country.toLowerCase()) {
-					domain = subdomains[i].ebay_domain;
-				}
-			}
-		} catch (err) {
-			res.status(404).json({
-				error: "Domain not found",
-				details: `${err}`,
-			});
-		}
+		const domain = subdomainsMap[country.toLowerCase()] || SERVER;
 
 		const headers = req.headers["x-api-key"];
 		const api_key = Buffer.from(headers, "base64").toString();
