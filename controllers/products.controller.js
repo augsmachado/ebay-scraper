@@ -31,7 +31,18 @@ const subdomainsMap = {
 export default class ProductsController {
 	static async getProducts(req, res) {
 		const country = req.query.country || "https://www.ebay.com";
+
+		// Sort options
+		const newly_listed = req.query.newly_listed || false;
+		const ending_soonest = req.query.ending_soonest || false;
+		const distance = req.query.distance || false;
+		const low_price_shipping = req.query.low_price_shipping || false;
+		const high_price_shipping = req.query.high_price_shipping || false;
+		const free_shipping = req.query.free_shipping || false;
+
+		// Search type
 		const buy_now = false || req.query.buy_now;
+		const auction = false || req.query.auction;
 
 		let product_name = req.query.product_name;
 		if (typeof product_name !== "string") {
@@ -47,11 +58,33 @@ export default class ProductsController {
 		const api_key = Buffer.from(headers, "base64").toString();
 
 		if (api_key === API_KEY) {
-			let link = `${domain}/sch/i.html?_nkw=${product_name}&_sacat=0&_from=R33&_ipg=240&_sop=12`;
+			let link = `${domain}/sch/i.html?_nkw=${product_name}&_sacat=0&_from=R33&_ipg=240`;
 
-			// Add filter buy now
+			// Search type options
 			if (buy_now == true) {
-				link.concat("&rt=nc&LH_BIN=1");
+				link.concat("&LH_BIN=1");
+			} else {
+				link.concat("&LH_All=1");
+			}
+
+			if (free_shipping == true) {
+				link.concat("&LH_FS=1");
+			}
+
+			// Sort options
+			if (newly_listed == true) {
+				link.concat("&_sop=10");
+			} else if (ending_soonest == true) {
+				link.concat("&_sop=1");
+			} else if (distance == true) {
+				link.concat("&_sop=7");
+			} else if (low_price_shipping == true) {
+				link.concat("&_sop=15");
+			} else if (high_price_shipping == true) {
+				link.concat("&_sop=16");
+			} else {
+				// Default sort option: Best Match
+				link.concat("&_sop=12");
 			}
 
 			if (
