@@ -31,6 +31,14 @@ const subdomainsMap = {
 export default class ProductsController {
 	static async getProducts(req, res) {
 		const country = req.query.country || "https://www.ebay.com";
+		const page_number = 1 || req.query.page_number;
+
+		if (page_number > 1) {
+			return res.status(404).json({
+				error: "[404] Not found",
+				details: "Page number not found. We only support the page 1.",
+			});
+		}
 
 		// Search type
 		const buy_now = false || req.query.buy_now;
