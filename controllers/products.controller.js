@@ -31,7 +31,7 @@ const subdomainsMap = {
 export default class ProductsController {
 	static async getProducts(req, res) {
 		const country = req.query.country || "https://www.ebay.com";
-		const page_number = 1 || req.query.page_number;
+		const page_number = req.query.page_number || 1;
 
 		if (page_number > 1) {
 			return res.status(404).json({
