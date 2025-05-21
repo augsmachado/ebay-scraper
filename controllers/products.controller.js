@@ -484,7 +484,7 @@ export default class ProductsController {
 					if (product_info.length == 0) {
 						res.status(404).json({
 							error: "[404] Not found",
-							details: `The product is not available in this domain: ${domain}`,
+							details: `The product ${id} is not available in this domain: ${domain}`,
 						});
 						return;
 					} else {
