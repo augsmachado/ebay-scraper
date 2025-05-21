@@ -408,6 +408,13 @@ export default class ProductsController {
 							.text()
 							.trim();
 
+						const aen_code = $(element)
+							.find(
+								"dl.ux-labels-values.ux-labels-values--inline.col-6.ux-labels-values__column-last-row.ux-labels-values--ean > dd.ux-labels-values__values > div.ux-labels-values__values-content > div > span.ux-textspans"
+							)
+							.text()
+							.trim();
+
 						const shipping = $(element)
 							.find(
 								"div.ux-labels-values__values-content > div > span.ux-textspans.ux-textspans--SECONDARY"
@@ -456,7 +463,16 @@ export default class ProductsController {
 								.replace(/_/g, " ")
 								.replace(/-/g, " "),
 
-							upc: upc,
+							upc:
+								upc && upc.length > 0
+									? upc
+									: aen_code && aen_code.length > 0
+									? aen_code
+									: "uninformed",
+							aen:
+								aen_code && aen_code.length > 0
+									? aen_code
+									: "uninformed",
 							shipping: shipping,
 							product_images: product_images,
 							seller_infos: seller_infos,
