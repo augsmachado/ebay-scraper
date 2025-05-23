@@ -10,6 +10,8 @@ const MINIMUM_OF_LETTERS = 2;
 
 // Define ebay subdomains
 const subdomainsMap = {
+	us: "https://www.ebay.com",
+	usa: "https://www.ebay.com",
 	australia: "https://www.ebay.com.au",
 	austria: "https://www.ebay.at",
 	canada: "https://www.ebay.ca",
@@ -30,7 +32,12 @@ const subdomainsMap = {
 
 export default class ProductsController {
 	static async getProducts(req, res) {
-		const country = req.query.country || "https://www.ebay.com";
+		let country = req.query.country
+			? req.query.country.toLowerCase()
+			: "us";
+		if (!subdomainsMap[country]) {
+			country = "us";
+		}
 		const page_number = req.query.page_number || 1;
 
 		if (page_number > 1) {
@@ -51,7 +58,7 @@ export default class ProductsController {
 			});
 		}
 
-		const domain = subdomainsMap[country.toLowerCase()] || SERVER;
+		const domain = subdomainsMap[country] || SERVER;
 
 		const headers = req.headers["x-api-key"];
 		const api_key = Buffer.from(headers, "base64").toString();
@@ -215,9 +222,13 @@ export default class ProductsController {
 		const id = req.params.id;
 		const sanitizedId = id.replace(/[^a-zA-Z0-9]/g, "");
 
-		const country = req.query.country || "https://www.ebay.com";
-
-		const domain = subdomainsMap[country.toLowerCase()] || SERVER;
+		let country = req.query.country
+			? req.query.country.toLowerCase()
+			: "us";
+		if (!subdomainsMap[country]) {
+			country = "us";
+		}
+		const domain = subdomainsMap[country] || SERVER;
 
 		const headers = req.headers["x-api-key"];
 		const api_key = Buffer.from(headers, "base64").toString();
@@ -484,129 +495,12 @@ export default class ProductsController {
 					if (product_info.length == 0) {
 						res.status(404).json({
 							error: "[404] Not found",
-							details: `The product ${id} is not available in this domain: ${domain}`,
+							details: `The product ${id} is not available through the subdomain ${domain} in ${country.toUpperCase()}.`,
 						});
 						return;
 					} else {
 						res.json(product_info);
 					}
-				})
-				.catch((err) => {
-					res.json({
-						error: `Unable to get product by id ${id} on server`,
-						details: `${err}`,
-					});
-				});
-		} else {
-			res.status(412).json({
-				error: "[412] Precondition failed",
-				details: "Provide Ebay Scraper API_KEY",
-			});
-		}
-	}
-
-	static async getReviewsByProductId(req, res) {
-		const id = req.params.id;
-		const country = req.query.country || "https://www.ebay.com";
-
-		const domain = subdomainsMap[country.toLowerCase()] || SERVER;
-
-		const headers = req.headers["x-api-key"];
-		const api_key = Buffer.from(headers, "base64").toString();
-
-		if (api_key === API_KEY) {
-			const link = `${domain}/itm/${id}`;
-			axios
-				.get(link)
-				.then((response) => {
-					const html = response.data;
-					const $ = cheerio.load(html);
-					const seller = $("div#LISTING_FRAME_MODULE");
-					const review = $("div.fdbk-detail-list");
-
-					let seller_infos = [];
-
-					seller.each((index, element) => {
-						const logotype = $(element)
-							.find(
-								"img.d-stores-info-categories__container__info__image--img"
-							)
-							.attr("src");
-
-						const seller_name = $(element)
-							.find(
-								"div.d-stores-info-categories__container__info__section > h2"
-							)
-							.attr("title");
-
-						const positive_feedback_and_sold_items = $(element)
-							.find(
-								"div.d-stores-info-categories__container__info__section__item > span.ux-textspans.ux-textspans--BOLD"
-							)
-							.text()
-							.trim()
-							.split("%");
-						const positive_feedback =
-							positive_feedback_and_sold_items[0] + "%";
-						const sold_items = positive_feedback_and_sold_items[1];
-
-						const contact = $(element)
-							.find(
-								"a.d-stores-info-categories__container__action__contact.fake-btn.fake-btn--secondary"
-							)
-							.attr("href");
-
-						const number_feedbacks = $(element)
-							.find("h2.fdbk-detail-list__title > span.SECONDARY")
-							.text()
-							.trim();
-
-						const read_more = $(element)
-							.find(
-								"div.fdbk-detail-list__btn-container > a.fdbk-detail-list__btn-container__btn.black-btn.fake-btn.fake-btn--large.fake-btn--secondary"
-							)
-							.attr("href");
-
-						/*
-							const rating = $(element)
-							.find("div.fdbk-seller-rating__details")
-							.text()
-							.trim();
-						*/
-
-						seller_infos.push({
-							seller: seller_name
-								.replace(/_/g, " ")
-								.replace(/-/g, " ")
-								.toUpperCase(),
-							logotype: logotype,
-							contact: contact,
-							positive_feedback: positive_feedback,
-							sold_items: sold_items,
-							number_feedbacks: number_feedbacks
-								.replace("(", "")
-								.replace(")", ""),
-							//rating: rating,
-							read_more: read_more,
-						});
-					});
-
-					/*
-					let reviews = [];
-					review.each((index, element) => {
-						const all_feedbacks = $(element).find(
-							"div.fdbk-container__details__comment"
-						);
-
-						reviews.push({
-							test: all_feedbacks,
-						});
-					});
-
-					seller_infos["reviews"] = reviews;
-					*/
-
-					res.json(seller_infos);
 				})
 				.catch((err) => {
 					res.json({
