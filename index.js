@@ -44,14 +44,27 @@ app.use("*", (req, res) => {
 app.listen(PORT, () => {
 	try {
 		console.log(`Server running on port ${PORT}`);
-		// Force Node.js memory limit (recommended to run with --max-old-space-size=1024)
+		// Check Node.js memory limit (recommended to run with --max-old-space-size=1024)
+		// Optionally trigger GC only if memory usage exceeds a threshold
 		if (global.gc) {
+			const GC_HEAP_THRESHOLD = 0.9; // 90% of heap used
 			setInterval(() => {
-				console.log(
-					`[GC] Forcing garbage collection at ${new Date().toISOString()}`
-				);
-				global.gc();
-			}, 600000); // Force garbage collection each 10 minutes (600000 ms)
+				const mem = process.memoryUsage();
+				if (mem.heapUsed / mem.heapTotal > GC_HEAP_THRESHOLD) {
+					console.log(
+						`[GC] Forcing garbage collection at ${new Date().toISOString()} (heapUsed: ${(
+							mem.heapUsed /
+							1024 /
+							1024
+						).toFixed(2)} MB, heapTotal: ${(
+							mem.heapTotal /
+							1024 /
+							1024
+						).toFixed(2)} MB)`
+					);
+					global.gc();
+				}
+			}, 600000); // Check garbage collection each 10 minutes (600000 ms)
 		}
 	} catch (err) {
 		console.log(err);
