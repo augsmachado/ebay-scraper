@@ -493,8 +493,7 @@ export default class ProductsController {
 						if (country !== "us") {
 							const usDomain = subdomainsMap["us"];
 							const usLink = `${usDomain}/itm/${sanitizedId}`;
-							axios
-								.get(usLink)
+							limit(() => axios.get(usLink))
 								.then((usResponse) => {
 									const usHtml = usResponse.data;
 									const $us = cheerio.load(usHtml);
@@ -534,6 +533,9 @@ export default class ProductsController {
 						error: `Unable to get product by id ${id} on server`,
 						details: `${err}`,
 					});
+				})
+				.catch((err) => {
+					console.error("Unhandled error in limit(axios.get):", err);
 				});
 		} else {
 			res.status(412).json({
