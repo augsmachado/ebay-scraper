@@ -383,7 +383,7 @@ function extractProductInfo($, id, link) {
 		});
 	});
 
-	// Free up Cheerio memory]
+	// Free up Cheerio memory
 	$.root().empty();
 
 	return product_info;

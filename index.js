@@ -15,7 +15,8 @@ const PORT = process.env.PORT || 3000;
 
 // Define node caching settings > default 15 seconds
 
-const cache = new NodeCache({ stdTTL: 20, maxKeys: 2000 });
+const MAX_CACHE_KEYS = 2000; // Maximum number of keys the cache can hold
+const cache = new NodeCache({ stdTTL: 20, maxKeys: MAX_CACHE_KEYS });
 const verifyCache = (req, res, next) => {
 	try {
 		const { id } = req.params;
@@ -46,8 +47,11 @@ app.listen(PORT, () => {
 		// Force Node.js memory limit (recommended to run with --max-old-space-size=1024)
 		if (global.gc) {
 			setInterval(() => {
+				console.log(
+					`[GC] Forcing garbage collection at ${new Date().toISOString()}`
+				);
 				global.gc();
-			}, 60000); // Force garbage collection each 60sec
+			}, 600000); // Force garbage collection each 10 minutes (600000 ms)
 		}
 	} catch (err) {
 		console.log(err);
