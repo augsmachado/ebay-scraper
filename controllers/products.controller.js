@@ -30,6 +30,231 @@ const subdomainsMap = {
 	"united kingdom": "https://www.ebay.co.uk",
 };
 
+function extractProductInfo($, id, link) {
+	const product = $("div.main-container");
+	const seller = $("div#STORE_INFORMATION");
+	const images = $("div.ux-image-grid.no-scrollbar");
+
+	// Get seller and product reviews
+	let seller_infos = [];
+	seller.each((index, element) => {
+		const logotype = $(element)
+			.find("img.x-store-information__logo")
+			.attr("src");
+
+		const seller_name = $(element)
+			.find("div.x-store-information__store-name-wrapper > h2")
+			.attr("title");
+
+		const positive_feedback = $(element)
+			.find(
+				"div.x-store-information__store-name-wrapper > h4.x-store-information__highlights > span.ux-textspans"
+			)
+			.text()
+			.trim()
+			.split("%");
+
+		const sold_items = $(element)
+			.find(
+				"div.x-store-information__store-name-wrapper > h4.x-store-information__highlights > span.ux-textspans.ux-textspans--SECONDARY"
+			)
+			.text()
+			.trim();
+
+		const contact = $(element)
+			.find(
+				"div.x-store-information__cta-container > a.ux-call-to-action.fake-btn.fake-btn--secondary"
+			)
+			.attr("href");
+
+		const number_feedbacks = $(element)
+			.find("h2.fdbk-detail-list__title > span.SECONDARY")
+			.text()
+			.trim();
+
+		const store_link = $(element)
+			.find("div.x-store-information__header > a")
+			.attr("href");
+
+		seller_infos.push({
+			seller: seller_name
+				? seller_name
+						.replace(/_/g, " ")
+						.replace(/-/g, " ")
+						.toUpperCase()
+				: undefined,
+			logotype: logotype,
+			contact: contact,
+			positive_feedback: positive_feedback[0] + "%",
+			sold_items: sold_items,
+			number_feedbacks: number_feedbacks
+				.replace("(", "")
+				.replace(")", ""),
+			store_link: store_link,
+		});
+	});
+
+	// Get product product_images
+	let product_images = [];
+	images.each((index, element) => {
+		$(element)
+			.find("button > img")
+			.each((imgIndex, imgElement) => {
+				const url = $(imgElement).attr("src");
+
+				if (url) {
+					product_images.push(url);
+				}
+			});
+	});
+
+	// Get product informations
+	let product_info = [];
+
+	product.each((index, element) => {
+		const product_name = $(element)
+			.find(
+				"div.vim.x-item-title > h1.x-item-title__mainTitle > span.ux-textspans.ux-textspans--BOLD"
+			)
+			.text()
+			.trim();
+
+		const qtd_available = $(element)
+			.find(
+				"div#qtyAvailability > span.ux-textspans.ux-textspans--SECONDARY"
+			)
+			.text()
+			.split(/(available)+/g);
+
+		const quantity_available =
+			qtd_available[0].trim().length > 0
+				? qtd_available[0].trim().concat(" available")
+				: "undefined";
+
+		const qtd_sold = $(element)
+			.find(
+				"div#qtyAvailability > span.ux-textspans.ux-textspans--BOLD.ux-textspans--EMPHASIS"
+			)
+			.text()
+			.split(/("sold")+/g);
+
+		const quantity_sold =
+			qtd_sold[0].trim().length > 0
+				? qtd_sold[0].trim().concat(" sold")
+				: "undefined";
+
+		const price = $(element).find("div.x-price-primary").text().trim();
+
+		const discounted_price = $(element)
+			.find("div.x-bin-price__content > div.x-additional-info ")
+			.text()
+			.trim();
+
+		const logistics_cost = $(element)
+			.find("div.ux-labels-values.col-12.ux-labels-values--shipping")
+			.text()
+			.trim();
+
+		const last_24_hours = $(element)
+			.find("div.vi-notify-new-bg-dBtm > span")
+			.text()
+			.trim();
+
+		const delivery_global = $(element)
+			.find(
+				"div.ux-labels-values.col-12.ux-labels-values__column-last-row.ux-labels-values--deliverto"
+			)
+			.text()
+			.trim();
+
+		// Use this when the domain selected is different then global
+		const delivery_local = $(element)
+			.find(
+				"td.ux-table-section__cell > span.ux-textspans > span.ux-textspans.ux-textspans--BOLD"
+			)
+			.text()
+			.trim();
+
+		const return_period = $(element)
+			.find(
+				"div.ux-labels-values.col-12.ux-labels-values__column-last-row.ux-labels-values--returns > div.ux-labels-values__values.col-9"
+			)
+			.text()
+			.trim();
+
+		const description = $(element)
+			.find("h1.x-item-title__mainTitle > span")
+			.text()
+			.trim();
+
+		const upc = $(
+			"div#viTabs_0_is > div.ux-layout-section-module-evo__container > div.ux-layout-section-module-evo > div.ux-layout-section-evo.ux-layout-section--features > div.ux-layout-section-evo__item.ux-layout-section-evo__item--table-view > div.ux-layout-section-evo__row > div.ux-layout-section-evo__col > dl.ux-labels-values.ux-labels-values--inline.col-6.ux-labels-values--upc > dd.ux-labels-values__values > div.ux-labels-values__values-content"
+		)
+			.text()
+			.trim();
+
+		const aen_code = $(element)
+			.find(
+				"dl.ux-labels-values.ux-labels-values--inline.col-6.ux-labels-values__column-last-row.ux-labels-values--ean > dd.ux-labels-values__values > div.ux-labels-values__values-content > div > span.ux-textspans"
+			)
+			.text()
+			.trim();
+
+		const shipping = $(element)
+			.find(
+				"div.ux-labels-values__values-content > div > span.ux-textspans.ux-textspans--SECONDARY"
+			)
+			.text()
+			.trim();
+
+		product_info.push({
+			product_id: id,
+			product_name: product_name.replace(/_/g, " ").replace(/-/g, " "),
+			link: link,
+			quantity_available:
+				quantity_available === "undefined"
+					? "1"
+					: quantity_available.match(/\d+/)?.[0] || "1",
+			quantity_sold:
+				typeof quantity_sold === "undefined" ||
+				quantity_sold === null ||
+				quantity_sold === "undefined"
+					? "uninformed"
+					: quantity_sold.match(/\d+/)?.[0],
+			price:
+				price.length > 0
+					? price.replace(/[\r\n\t]/gm, "")
+					: discounted_price.replace(/[\r\n\t]/gm, ""),
+			discounted_price: discounted_price,
+			logistics_cost: logistics_cost,
+			last_24_hours: last_24_hours,
+			delivery:
+				delivery_global.length > 0
+					? delivery_global
+					: delivery_local.length > 0
+					? delivery_local
+					: "uninformed",
+			return_period: return_period.substring(
+				0,
+				return_period.indexOf(" ")
+			),
+			description: description.replace(/_/g, " ").replace(/-/g, " "),
+
+			upc:
+				upc && upc.length > 0
+					? upc
+					: aen_code && aen_code.length > 0
+					? aen_code
+					: "uninformed",
+			aen: aen_code && aen_code.length > 0 ? aen_code : "uninformed",
+			shipping: shipping,
+			product_images: product_images,
+			seller_infos: seller_infos,
+		});
+	});
+	return product_info;
+}
+
 export default class ProductsController {
 	static async getProducts(req, res) {
 		let country = req.query.country
@@ -218,8 +443,7 @@ export default class ProductsController {
 	}
 
 	static async getProductById(req, res) {
-		// Validate and sanitize the id parameter
-		const id = req.params.id;
+		const { id } = req.params;
 		const sanitizedId = id.replace(/[^a-zA-Z0-9]/g, "");
 
 		let country = req.query.country
@@ -241,262 +465,44 @@ export default class ProductsController {
 					const html = response.data;
 					const $ = cheerio.load(html);
 
-					const product = $("div.main-container");
-					const seller = $("div#STORE_INFORMATION");
-					const images = $("div.ux-image-grid.no-scrollbar");
-
-					// Get seller and product reviews
-					let seller_infos = [];
-					seller.each((index, element) => {
-						const logotype = $(element)
-							.find("img.x-store-information__logo")
-							.attr("src");
-
-						const seller_name = $(element)
-							.find(
-								"div.x-store-information__store-name-wrapper > h2"
-							)
-							.attr("title");
-
-						const positive_feedback = $(element)
-							.find(
-								"div.x-store-information__store-name-wrapper > h4.x-store-information__highlights > span.ux-textspans"
-							)
-							.text()
-							.trim()
-							.split("%");
-
-						const sold_items = $(element)
-							.find(
-								"div.x-store-information__store-name-wrapper > h4.x-store-information__highlights > span.ux-textspans.ux-textspans--SECONDARY"
-							)
-							.text()
-							.trim();
-
-						const contact = $(element)
-							.find(
-								"div.x-store-information__cta-container > a.ux-call-to-action.fake-btn.fake-btn--secondary"
-							)
-							.attr("href");
-
-						const number_feedbacks = $(element)
-							.find("h2.fdbk-detail-list__title > span.SECONDARY")
-							.text()
-							.trim();
-
-						const store_link = $(element)
-							.find("div.x-store-information__header > a")
-							.attr("href");
-
-						/*
-							const rating = $(element)
-							.find("div.fdbk-seller-rating__details")
-							.text()
-							.trim();
-						*/
-
-						seller_infos.push({
-							seller: seller_name
-								.replace(/_/g, " ")
-								.replace(/-/g, " ")
-								.toUpperCase(),
-							logotype: logotype,
-							contact: contact,
-							positive_feedback: positive_feedback[0] + "%",
-							sold_items: sold_items,
-							number_feedbacks: number_feedbacks
-								.replace("(", "")
-								.replace(")", ""),
-							//rating: rating,
-							store_link: store_link,
-						});
-					});
-
-					// Get product product_images
-					let product_images = [];
-					images.each((index, element) => {
-						$(element)
-							.find("button > img")
-							.each((imgIndex, imgElement) => {
-								const url = $(imgElement).attr("src");
-
-								if (url) {
-									product_images.push(url);
-								}
-							});
-					});
-
-					// Get product informations
-					let product_info = [];
-
-					product.each((index, element) => {
-						const product_name = $(element)
-							.find(
-								"div.vim.x-item-title > h1.x-item-title__mainTitle > span.ux-textspans.ux-textspans--BOLD"
-							)
-							.text()
-							.trim();
-
-						const qtd_available = $(element)
-							.find(
-								"div#qtyAvailability > span.ux-textspans.ux-textspans--SECONDARY"
-							)
-							.text()
-							.split(/(available)+/g);
-
-						const quantity_available =
-							qtd_available[0].trim().length > 0
-								? qtd_available[0].trim().concat(" available")
-								: "undefined";
-
-						const qtd_sold = $(element)
-							.find(
-								"div#qtyAvailability > span.ux-textspans.ux-textspans--BOLD.ux-textspans--EMPHASIS"
-							)
-							.text()
-							.split(/("sold")+/g);
-
-						const quantity_sold =
-							qtd_sold[0].trim().length > 0
-								? qtd_sold[0].trim().concat(" sold")
-								: "undefined";
-
-						const price = $(element)
-							.find("div.x-price-primary")
-							.text()
-							.trim();
-
-						const discounted_price = $(element)
-							.find(
-								"div.x-bin-price__content > div.x-additional-info "
-							)
-							.text()
-							.trim();
-
-						const logistics_cost = $(element)
-							.find(
-								"div.ux-labels-values.col-12.ux-labels-values--shipping"
-							)
-							.text()
-							.trim();
-
-						const last_24_hours = $(element)
-							.find("div.vi-notify-new-bg-dBtm > span")
-							.text()
-							.trim();
-
-						const delivery_global = $(element)
-							.find(
-								"div.ux-labels-values.col-12.ux-labels-values__column-last-row.ux-labels-values--deliverto"
-							)
-							.text()
-							.trim();
-
-						// Use this when the domain selected is different then global
-						const delivery_local = $(element)
-							.find(
-								"td.ux-table-section__cell > span.ux-textspans > span.ux-textspans.ux-textspans--BOLD"
-							)
-							.text()
-							.trim();
-
-						const return_period = $(element)
-							.find(
-								"div.ux-labels-values.col-12.ux-labels-values__column-last-row.ux-labels-values--returns > div.ux-labels-values__values.col-9"
-							)
-							.text()
-							.trim();
-
-						const description = $(element)
-							.find("h1.x-item-title__mainTitle > span")
-							.text()
-							.trim();
-
-						const upc = $(
-							//"div#viTabs_0_is > div.ux-layout-section-module-evo > div.ux-layout-section-evo.ux-layout-section--features > div.ux-layout-section-evo__item.ux-layout-section-evo__item--table-view > div.ux-layout-section-evo__row > div.ux-layout-section-evo__col > dl.ux-labels-values.ux-labels-values--inline.col-6.ux-labels-values__column-last-row.ux-labels-values--upc > dd.ux-labels-values__values > div.ux-labels-values__values-content > div > span.ux-textspans"
-							"div#viTabs_0_is > div.ux-layout-section-module-evo__container > div.ux-layout-section-module-evo > div.ux-layout-section-evo.ux-layout-section--features > div.ux-layout-section-evo__item.ux-layout-section-evo__item--table-view > div.ux-layout-section-evo__row > div.ux-layout-section-evo__col > dl.ux-labels-values.ux-labels-values--inline.col-6.ux-labels-values--upc > dd.ux-labels-values__values > div.ux-labels-values__values-content"
-						)
-							.text()
-							.trim();
-
-						const aen_code = $(element)
-							.find(
-								"dl.ux-labels-values.ux-labels-values--inline.col-6.ux-labels-values__column-last-row.ux-labels-values--ean > dd.ux-labels-values__values > div.ux-labels-values__values-content > div > span.ux-textspans"
-							)
-							.text()
-							.trim();
-
-						const shipping = $(element)
-							.find(
-								"div.ux-labels-values__values-content > div > span.ux-textspans.ux-textspans--SECONDARY"
-							)
-							.text()
-							.trim();
-
-						product_info.push({
-							product_id: id,
-							product_name: product_name
-								.replace(/_/g, " ")
-								.replace(/-/g, " "),
-							link: link,
-							quantity_available:
-								quantity_available === "undefined"
-									? "1"
-									: quantity_available.match(/\d+/)?.[0] ||
-									  "1",
-							quantity_sold:
-								typeof quantity_sold === "undefined" ||
-								quantity_sold === null ||
-								quantity_sold === "undefined"
-									? "uninformed"
-									: quantity_sold.match(/\d+/)?.[0],
-							price:
-								price.length > 0
-									? price.replace(/[\r\n\t]/gm, "")
-									: discounted_price.replace(
-											/[\r\n\t]/gm,
-											""
-									  ),
-							discounted_price: discounted_price,
-							logistics_cost: logistics_cost,
-							last_24_hours: last_24_hours,
-							delivery:
-								delivery_global.length > 0
-									? delivery_global
-									: delivery_local.length > 0
-									? delivery_local
-									: "uninformed",
-							return_period: return_period.substring(
-								0,
-								return_period.indexOf(" ")
-							),
-							description: description
-								.replace(/_/g, " ")
-								.replace(/-/g, " "),
-
-							upc:
-								upc && upc.length > 0
-									? upc
-									: aen_code && aen_code.length > 0
-									? aen_code
-									: "uninformed",
-							aen:
-								aen_code && aen_code.length > 0
-									? aen_code
-									: "uninformed",
-							shipping: shipping,
-							product_images: product_images,
-							seller_infos: seller_infos,
-						});
-					});
-
-					//product_info["reviews"] = seller_infos;
+					const product_info = extractProductInfo($, id, link);
 
 					if (product_info.length == 0) {
-						res.status(404).json({
-							error: "[404] Not found",
-							details: `The product ${id} is not available through the subdomain ${domain} in ${country.toUpperCase()}.`,
-						});
+						// Fallback: try to find it in the US if you didn't find it in the original country
+						if (country !== "us") {
+							const usDomain = subdomainsMap["us"];
+							const usLink = `${usDomain}/itm/${sanitizedId}`;
+							axios
+								.get(usLink)
+								.then((usResponse) => {
+									const usHtml = usResponse.data;
+									const $us = cheerio.load(usHtml);
+									const usProductInfo = extractProductInfo(
+										$us,
+										id,
+										usLink
+									);
+									if (usProductInfo.length == 0) {
+										res.status(404).json({
+											error: "[404] Not found",
+											details: `The product ${id} is not available through the subdomain ${domain} in ${country.toUpperCase()} nor in US.`,
+										});
+									} else {
+										res.json(usProductInfo);
+									}
+								})
+								.catch((usErr) => {
+									res.status(404).json({
+										error: "[404] Not found",
+										details: `The product ${id} is not available through the subdomain ${domain} in ${country.toUpperCase()} nor in US.`,
+									});
+								});
+						} else {
+							res.status(404).json({
+								error: "[404] Not found",
+								details: `The product ${id} is not available through the subdomain ${domain} in ${country.toUpperCase()}.`,
+							});
+						}
 						return;
 					} else {
 						res.json(product_info);
