@@ -30,6 +30,103 @@ const subdomainsMap = {
 	"united kingdom": "https://www.ebay.co.uk",
 };
 
+function extractProductList($, product_name) {
+	const products = $("li.s-item.s-item__pl-on-bottom");
+	let ebay_products = [];
+
+	products.each((index, element) => {
+		const products_name = $(element)
+			.find("div.s-item__title")
+			.text()
+			.trim();
+
+		const condition = $(element)
+			.find("div.s-item__subtitle > span.SECONDARY_INFO")
+			.text()
+			.trim();
+
+		const price = $(element).find("span.s-item__price").text().trim();
+
+		const discount = $(element)
+			.find("span.s-item__discount.s-item__discount > span.BOLD")
+			.text()
+			.trim();
+
+		const location_global = $(element)
+			.find("span.s-item__location.s-item__itemLocation")
+			.text()
+			.trim();
+
+		const location_local = $(element)
+			.find("span.s-item__location.s-item__itemLocation > span.ITALIC")
+			.text()
+			.trim();
+
+		const logistics_cost = $(element)
+			.find("span.s-item__shipping.s-item__logisticsCost")
+			.text()
+			.trim();
+
+		const description = $(element)
+			.find("div.s-item__subtitle")
+			.text()
+			.trim();
+
+		const sales_potential = $(element)
+			.find(
+				"div.s-item__detail.s-item__detail--primary > span.s-item__hotness.s-item__itemHotness > span.BOLD"
+			)
+			.text()
+			.trim();
+
+		const url = $(element).find("a.s-item__link").attr("href");
+
+		const thumbnail = $(element)
+			.find("div.s-item__image-wrapper > img")
+			.attr("src");
+
+		const reviews = $(element).find("div.s-item__reviews > a").attr("href");
+
+		const sub = url ? url.split("/") : [];
+		const id =
+			sub.length > 0 && sub.indexOf("itm") !== -1
+				? sub[sub.indexOf("itm") + 1].substring(
+						0,
+						sub[sub.indexOf("itm") + 1].indexOf("?")
+				  )
+				: undefined;
+
+		ebay_products.push({
+			product_id: id,
+			name:
+				products_name.length > 0
+					? products_name.toUpperCase()
+					: product_name.toUpperCase(),
+			condition: condition.toUpperCase(),
+			price: price.toUpperCase(),
+			discount:
+				discount.length > 0 ? discount.toUpperCase() : "uninformed",
+			product_location:
+				location_global.length > 0
+					? location_global.toUpperCase()
+					: location_local.length > 0
+					? location_local.toUpperCase()
+					: "uninformed",
+			logistics_cost: logistics_cost.toUpperCase(),
+			description: description.toUpperCase(),
+			sales_potential:
+				sales_potential.length > 0 ? sales_potential : "uninformed",
+			link: url,
+			reviews: reviews,
+			thumbnail: thumbnail,
+		});
+	});
+
+	ebay_products.shift();
+	ebay_products.shift();
+	return ebay_products;
+}
+
 function extractProductInfo($, id, link) {
 	const product = $("div.main-container");
 	const seller = $("div#STORE_INFORMATION");
@@ -272,7 +369,6 @@ export default class ProductsController {
 			});
 		}
 
-		// Search type
 		const buy_now = false || req.query.buy_now;
 
 		let { product_name } = req.query;
@@ -291,7 +387,6 @@ export default class ProductsController {
 		if (api_key === API_KEY) {
 			let link = `${domain}/sch/i.html?_nkw=${product_name}&_sacat=0&_from=R33&_ipg=240&_sop=12`;
 
-			// Search type options
 			if (buy_now == true) {
 				link.concat("&LH_BIN=1");
 			}
@@ -304,122 +399,10 @@ export default class ProductsController {
 					.then((response) => {
 						const html = response.data;
 						const $ = cheerio.load(html);
-						const products = $("li.s-item.s-item__pl-on-bottom");
-
-						let ebay_products = [];
-
-						products.each((index, element) => {
-							const products_name = $(element)
-								.find("div.s-item__title")
-								.text()
-								.trim();
-
-							const condition = $(element)
-								.find(
-									"div.s-item__subtitle > span.SECONDARY_INFO"
-								)
-								.text()
-								.trim();
-
-							const price = $(element)
-								.find("span.s-item__price")
-								.text()
-								.trim();
-
-							const discount = $(element)
-								.find(
-									"span.s-item__discount.s-item__discount > span.BOLD"
-								)
-								.text()
-								.trim();
-
-							const location_global = $(element)
-								.find(
-									"span.s-item__location.s-item__itemLocation"
-								)
-								.text()
-								.trim();
-
-							// Use this when the domain selected is different then global
-							const location_local = $(element)
-								.find(
-									"span.s-item__location.s-item__itemLocation > span.ITALIC"
-								)
-								.text()
-								.trim();
-
-							const logistics_cost = $(element)
-								.find(
-									"span.s-item__shipping.s-item__logisticsCost"
-								)
-								.text()
-								.trim();
-
-							const description = $(element)
-								.find("div.s-item__subtitle")
-								.text()
-								.trim();
-
-							const sales_potential = $(element)
-								.find(
-									"div.s-item__detail.s-item__detail--primary > span.s-item__hotness.s-item__itemHotness > span.BOLD"
-								)
-								.text()
-								.trim();
-
-							const url = $(element)
-								.find("a.s-item__link")
-								.attr("href");
-
-							const thumbnail = $(element)
-								.find("div.s-item__image-wrapper > img")
-								.attr("src");
-
-							const reviews = $(element)
-								.find("div.s-item__reviews > a")
-								.attr("href");
-
-							// TODO: simplify this extraction of the product_id of the product link
-							// COMMON ERROR: Uncaught TypeError: Cannot read property 'split' of undefined
-							const sub = url.split("/");
-							const id = sub[sub.indexOf("itm") + 1].substring(
-								0,
-								sub[sub.indexOf("itm") + 1].indexOf("?")
-							);
-
-							ebay_products.push({
-								product_id: id,
-								name:
-									products_name.length > 0
-										? products_name.toUpperCase()
-										: product_name.toUpperCase(),
-								condition: condition.toUpperCase(),
-								price: price.toUpperCase(),
-								discount:
-									discount.length > 0
-										? discount.toUpperCase()
-										: "uninformed",
-								product_location:
-									location_global.length > 0
-										? location_global.toUpperCase()
-										: location_local.length > 0
-										? location_local.toUpperCase()
-										: "uninformed",
-								logistics_cost: logistics_cost.toUpperCase(),
-								description: description.toUpperCase(),
-								sales_potential:
-									sales_potential.length > 0
-										? sales_potential
-										: "uninformed",
-								link: url,
-								reviews: reviews,
-								thumbnail: thumbnail,
-							});
-						});
-
-						ebay_products.shift();
-						ebay_products.shift();
-
+						const ebay_products = extractProductList(
+							$,
+							product_name
+						);
 						res.json(ebay_products);
 					})
 					.catch((err) => {
