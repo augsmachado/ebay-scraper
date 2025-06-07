@@ -1,7 +1,32 @@
 import axios from "axios";
+import axiosRetry from "axios-retry";
 import * as cheerio from "cheerio";
 import dotenv from "dotenv";
 import pLimit from "p-limit";
+
+// Configure automatic retry for Axios:
+// - 3 attempts
+// - Retry on network errors, timeout, 5xx and 429
+// - Exponential backoff
+axiosRetry(axios, {
+	retries: 3,
+	retryDelay: axiosRetry.exponentialDelay,
+	retryCondition: (error) => {
+		// Retry on network errors, timeout, 5xx and 429
+		return (
+			axiosRetry.isNetworkOrIdempotentRequestError(error) ||
+			(error.response &&
+				(error.response.status >= 500 || error.response.status === 429))
+		);
+	},
+	onRetry: (retryCount, error, requestConfig) => {
+		const url = requestConfig?.url || requestConfig;
+		const status = error?.response?.status || "NO_STATUS";
+		console.warn(
+			`[axios-retry] Retry #${retryCount} for ${url} (status: ${status}) - error: ${error.message}`
+		);
+	},
+});
 
 // Define .env config
 dotenv.config();
