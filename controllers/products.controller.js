@@ -1,12 +1,17 @@
 import axios from "axios";
 import * as cheerio from "cheerio";
 import dotenv from "dotenv";
+import pLimit from "p-limit";
 
 // Define .env config
 dotenv.config();
 const SERVER = process.env.SERVER_BASE_URL;
-const API_KEY = process.env.API_KEY;
+const { API_KEY } = process.env;
 const MINIMUM_OF_LETTERS = 2;
+
+// Limit the number of concurrent requests to avoid overwhelming the server
+const CONCURRENCY_LIMIT = 20;
+const limit = pLimit(CONCURRENCY_LIMIT);
 
 // Define ebay subdomains
 const subdomainsMap = {
@@ -124,6 +129,10 @@ function extractProductList($, product_name) {
 
 	ebay_products.shift();
 	ebay_products.shift();
+
+	// Free up Cheerio memory
+	$.root().empty();
+
 	return ebay_products;
 }
 
@@ -207,7 +216,6 @@ function extractProductInfo($, id, link) {
 
 	// Get product informations
 	let product_info = [];
-
 	product.each((index, element) => {
 		const product_name = $(element)
 			.find(
@@ -349,6 +357,10 @@ function extractProductInfo($, id, link) {
 			seller_infos: seller_infos,
 		});
 	});
+
+	// Free up Cheerio memory]
+	$.root().empty();
+
 	return product_info;
 }
 
@@ -442,8 +454,9 @@ export default class ProductsController {
 
 		if (api_key === API_KEY) {
 			const link = `${domain}/itm/${sanitizedId}`;
-			axios
-				.get(link)
+
+			// Concurrency limit for product details
+			limit(() => axios.get(link))
 				.then((response) => {
 					const html = response.data;
 					const $ = cheerio.load(html);

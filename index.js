@@ -15,7 +15,7 @@ const PORT = process.env.PORT || 3000;
 
 // Define node caching settings > default 15 seconds
 
-const cache = new NodeCache({ stdTTL: 15 });
+const cache = new NodeCache({ stdTTL: 20, maxKeys: 2000 });
 const verifyCache = (req, res, next) => {
 	try {
 		const { id } = req.params;
@@ -43,6 +43,12 @@ app.use("*", (req, res) => {
 app.listen(PORT, () => {
 	try {
 		console.log(`Server running on port ${PORT}`);
+		// Force Node.js memory limit (recommended to run with --max-old-space-size=1024)
+		if (global.gc) {
+			setInterval(() => {
+				global.gc();
+			}, 60000); // Force garbage collection each 60sec
+		}
 	} catch (err) {
 		console.log(err);
 		process.exit();
