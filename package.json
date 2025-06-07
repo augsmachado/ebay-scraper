@@ -1,23 +1,25 @@
 {
 	"name": "backend",
-	"version": "1.0.0",
+	"version": "3.0.0",
 	"description": "",
 	"main": "index.js",
 	"type": "module",
 	"scripts": {
-		"start": "node index.js",
-		"dev": "nodemon index.js"
+		"start": "node --max-old-space-size=1024 --expose-gc index.js",
+		"dev": "nodemon --inspect index.js"
 	},
 	"keywords": [],
 	"author": "Augusto Machado",
 	"license": "CC0 1.0 Universal",
 	"dependencies": {
 		"axios": "^1.8.2",
+		"axios-retry": "^4.5.0",
 		"cheerio": "^1.0.0",
 		"dotenv": "^16.4.7",
 		"express": "^4.21.2",
 		"got": "^14.4.6",
 		"node-cache": "^5.1.2",
+		"p-limit": "^6.2.0",
 		"uuid": "^11.1.0"
 	},
 	"devDependencies": {

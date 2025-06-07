@@ -15,7 +15,8 @@ const PORT = process.env.PORT || 3000;
 
 // Define node caching settings > default 15 seconds
 
-const cache = new NodeCache({ stdTTL: 15 });
+const MAX_CACHE_KEYS = 2000; // Maximum number of keys the cache can hold
+const cache = new NodeCache({ stdTTL: 20, maxKeys: MAX_CACHE_KEYS });
 const verifyCache = (req, res, next) => {
 	try {
 		const { id } = req.params;
@@ -43,6 +44,34 @@ app.use("*", (req, res) => {
 app.listen(PORT, () => {
 	try {
 		console.log(`Server running on port ${PORT}`);
+		// Check Node.js memory limit (recommended to run with --max-old-space-size=1024)
+		// Optionally trigger GC only if memory usage exceeds a threshold
+		if (global.gc) {
+			const GC_HEAP_THRESHOLD = 0.9; // 90% of heap used
+			try {
+				setInterval(() => {
+					const mem = process.memoryUsage();
+					if (mem.heapUsed / mem.heapTotal > GC_HEAP_THRESHOLD) {
+						console.log(
+							`[GC] Forcing garbage collection at ${new Date().toISOString()} (heapUsed: ${(
+								mem.heapUsed /
+								1024 /
+								1024
+							).toFixed(2)} MB, heapTotal: ${(
+								mem.heapTotal /
+								1024 /
+								1024
+							).toFixed(2)} MB)`
+						);
+						global.gc();
+					}
+				}, 600000); // Check garbage collection each 10 minutes (600000 ms)
+			} catch (err) {
+				console.warn(
+					"Garbage collection is not exposed. Run the app with `node --expose-gc` to enable it."
+				);
+			}
+		}
 	} catch (err) {
 		console.log(err);
 		process.exit();

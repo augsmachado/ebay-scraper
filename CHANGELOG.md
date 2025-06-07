@@ -10,6 +10,27 @@
 
 ### Removed
 
+## [Released on June 7, 2025]
+
+### Added
+
+-   Add concurrency control, automatic request retries, and memory optimizations across HTTP fetching and caching
+-   Add axios-retry and p-limit dependencies
+-   Improve getProductById by extracting parsing logic into a reusable function and adding a US domain fallback when a product isn’t found in the specified country.
+
+### Fixed
+
+-   Limit concurrent product detail requests to avoid server overload
+-   Retry failed Axios requests up to 3 times with exponential backoff on network errors and HTTP 5xx/429 statuses
+-   Optimize memory by increasing cache TTL, capping cache size, freeing Cheerio DOMs, and scheduling periodic garbage collection
+
+### Changed
+
+-   Destructure API_KEY from environment variables for consistency
+-   Bump version to 3.0.0 and update start/dev scripts to include memory limits and debugging
+-   Extract and centralize product and seller info parsing into a new extractProductInfo function to remove duplication
+-   Refactor getProductById to use extractProductInfo and destructure request parameters for clarity
+
 ## [Released on May 22, 2025]
 
 ### Added
