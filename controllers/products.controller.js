@@ -414,13 +414,6 @@ export default class ProductsController {
 		const domain = subdomainsMap[country] || subdomainsMap["us"] || SERVER;
 		const buy_now = false || req.query.buy_now;
 
-		if (page_number > 1) {
-			return res.status(404).json({
-				error: "[404] Not found",
-				details: "Page number not found. We only support the page 1.",
-			});
-		}
-
 		let { product_name } = req.query;
 		if (typeof product_name !== "string") {
 			return res.status(400).json({
