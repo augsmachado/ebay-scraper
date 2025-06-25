@@ -161,7 +161,23 @@ function extractProductList($, product_name) {
 	return ebay_products;
 }
 
+function isAllSoldOut($) {
+	// Checks for the presence of the alert div indicating all products sold
+	return $('div.x-prp-alert[data-testid="x-prp-alert"]').length > 0;
+}
+
 function extractProductInfo($, id, link) {
+	// If the sold out alert is present, return a special response
+	if (isAllSoldOut($)) {
+		return [
+			{
+				product_id: id,
+				status: "all_sold",
+				message: "All products have been sold.",
+			},
+		];
+	}
+
 	const product = $("div.main-container");
 	const seller = $("div#STORE_INFORMATION");
 	const images = $("div.ux-image-grid.no-scrollbar");
