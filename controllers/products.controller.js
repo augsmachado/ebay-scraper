@@ -389,15 +389,30 @@ function extractProductInfo($, id, link) {
 	return product_info;
 }
 
+function normalizeCountryQuery(queryCountry) {
+	let country;
+	if (
+		typeof queryCountry === "string" &&
+		queryCountry !== null &&
+		queryCountry.trim()
+	) {
+		country = queryCountry.trim().toLowerCase().replace(/\s+/g, " ");
+	} else {
+		country = "us";
+	}
+
+	if (!subdomainsMap[country]) {
+		country = "us";
+	}
+
+	return country;
+}
+
 export default class ProductsController {
 	static async getProducts(req, res) {
-		let country = req.query.country
-			? req.query.country.toLowerCase()
-			: "us";
-		if (!subdomainsMap[country]) {
-			country = "us";
-		}
-		const page_number = req.query.page_number || 1;
+		const country = normalizeCountryQuery(req.query.country);
+		const domain = subdomainsMap[country] || subdomainsMap["us"] || SERVER;
+		const buy_now = false || req.query.buy_now;
 
 		if (page_number > 1) {
 			return res.status(404).json({
@@ -406,8 +421,6 @@ export default class ProductsController {
 			});
 		}
 
-		const buy_now = false || req.query.buy_now;
-
 		let { product_name } = req.query;
 		if (typeof product_name !== "string") {
 			return res.status(400).json({
@@ -415,8 +428,6 @@ export default class ProductsController {
 				details: "Product name must be a string",
 			});
 		}
-
-		const domain = subdomainsMap[country] || SERVER;
 
 		const headers = req.headers["x-api-key"];
 		const api_key = Buffer.from(headers, "base64").toString();
@@ -466,13 +477,8 @@ export default class ProductsController {
 		const { id } = req.params;
 		const sanitizedId = id.replace(/[^a-zA-Z0-9]/g, "");
 
-		let country = req.query.country
-			? req.query.country.toLowerCase()
-			: "us";
-		if (!subdomainsMap[country]) {
-			country = "us";
-		}
-		const domain = subdomainsMap[country] || SERVER;
+		const country = normalizeCountryQuery(req.query.country);
+		const domain = subdomainsMap[country] || subdomainsMap["us"] || SERVER;
 
 		const headers = req.headers["x-api-key"];
 		const api_key = Buffer.from(headers, "base64").toString();
