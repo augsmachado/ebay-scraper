@@ -391,12 +391,20 @@ function extractProductInfo($, id, link) {
 
 export default class ProductsController {
 	static async getProducts(req, res) {
-		let country =
-			typeof req.query.country === "string" && req.query.country.trim()
-				? req.query.country.trim().toLowerCase()
-				: "us";
+		let country;
+		if (
+			typeof req.query.country === "string" &&
+			req.query.country !== null &&
+			req.query.country.trim()
+		) {
+			country = req.query.country
+				.trim()
+				.toLowerCase()
+				.replace(/\s+/g, " ");
+		} else {
+			country = "us";
+		}
 
-		country = country.replace(/\s+/g, " ");
 		if (!subdomainsMap[country]) {
 			country = "us";
 		}
@@ -469,15 +477,24 @@ export default class ProductsController {
 		const { id } = req.params;
 		const sanitizedId = id.replace(/[^a-zA-Z0-9]/g, "");
 
-		let country =
-			typeof req.query.country === "string" && req.query.country.trim()
-				? req.query.country.trim().toLowerCase()
-				: "us";
+		let country;
+		if (
+			typeof req.query.country === "string" &&
+			req.query.country !== null &&
+			req.query.country.trim()
+		) {
+			country = req.query.country
+				.trim()
+				.toLowerCase()
+				.replace(/\s+/g, " ");
+		} else {
+			country = "us";
+		}
 
-		country = country.replace(/\s+/g, " ");
 		if (!subdomainsMap[country]) {
 			country = "us";
 		}
+
 		const domain = subdomainsMap[country] || subdomainsMap["us"] || SERVER;
 
 		const headers = req.headers["x-api-key"];
