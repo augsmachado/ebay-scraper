@@ -378,50 +378,82 @@ export default class ProductsController {
 			});
 		}
 
-		const link = `${domain}/itm/${sanitizedId}`;
-		try {
-			const html = (await limit(() => axios.get(link)))?.data;
-			const $ = cheerio.load(html);
-			const product_info = extractProductInfo($, id, link);
+		// Create a list of domains to try, starting with the requested country
+		const triedDomains = new Set();
+		const domainsToTry = [];
+		if (subdomainsMap[country]) {
+			domainsToTry.push(subdomainsMap[country]);
+			triedDomains.add(subdomainsMap[country]);
+		}
+		// Add the other domains, without repeating
+		for (const key in subdomainsMap) {
+			const dom = subdomainsMap[key];
+			if (!triedDomains.has(dom)) {
+				domainsToTry.push(dom);
+				triedDomains.add(dom);
+			}
+		}
+		// Add SERVER if not in the list
+		if (SERVER && !triedDomains.has(SERVER)) {
+			domainsToTry.push(SERVER);
+		}
 
-			if (product_info.length === 0 && country !== "us") {
-				const usDomain = subdomainsMap["us"];
-				const usLink = `${usDomain}/itm/${sanitizedId}`;
+		let found = false;
+		let lastError = null;
+		let foundDomain = null;
+		let foundProductInfo = null;
+
+		for (const domain of domainsToTry) {
+			// First, try {domain}/itm/{id}
+			let link = `${domain}/itm/${sanitizedId}`;
+			try {
+				let html = (await limit(() => axios.get(link)))?.data;
+				let $ = cheerio.load(html);
+				let product_info = extractProductInfo($, id, link);
+				if (product_info && product_info.length > 0) {
+					foundDomain = domain;
+					foundProductInfo = product_info;
+					break;
+				}
+			} catch (err) {
+				lastError = err;
+				// If not found, try {domain}/p/{id}
 				try {
-					const usHtml = (await limit(() => axios.get(usLink)))?.data;
-					const $us = cheerio.load(usHtml);
-					const usProductInfo = extractProductInfo($us, id, usLink);
-					if (usProductInfo[0]?.status === "all_sold") {
-						return res.json(usProductInfo);
+					link = `${domain}/p/${sanitizedId}`;
+					const html = (await limit(() => axios.get(link)))?.data;
+					const $ = cheerio.load(html);
+					const product_info = extractProductInfo($, id, link);
+					if (product_info && product_info.length > 0) {
+						foundDomain = domain;
+						foundProductInfo = product_info;
+						break;
 					}
-					if (usProductInfo.length === 0) {
-						return res.status(404).json({
-							error: "[404] Not found",
-							details: `The product ${id} is not available through the subdomain ${domain} in ${country.toUpperCase()} nor in US.`,
-						});
-					}
-					return res.json(usProductInfo);
-				} catch {
-					return res.status(404).json({
-						error: "[404] Not found",
-						details: `The product ${id} is not available through the subdomain ${domain} in ${country.toUpperCase()} nor in US.`,
-					});
+				} catch (err2) {
+					lastError = err2;
+					// Keep trying in the next domains
 				}
 			}
-
-			if (product_info.length === 0) {
-				return res.status(404).json({
-					error: "[404] Not found",
-					details: `The product ${id} is not available through the subdomain ${domain} in ${country.toUpperCase()}.`,
-				});
-			}
-
-			return res.json(product_info);
-		} catch (err) {
-			return res.json({
-				error: `Unable to get product by id ${id} on server`,
-				details: `${err}`,
-			});
 		}
+
+		if (foundProductInfo) {
+			const requestedDomain =
+				subdomainsMap[country] || subdomainsMap["us"] || SERVER;
+
+			let request_info = {
+				found_in_requested_domain: foundDomain === requestedDomain,
+				requested_domain: requestedDomain,
+				found_in_domain: foundDomain,
+			};
+			foundProductInfo.push(request_info);
+
+			return res.json(foundProductInfo);
+		}
+
+		// If you did not find it in any domain
+		return res.status(404).json({
+			error: "[404] Not found",
+			details: `The product ${id} was not found in any supported eBay subdomain.`,
+			lastError: lastError ? `${lastError}` : undefined,
+		});
 	}
 }
