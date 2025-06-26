@@ -42,6 +42,7 @@ const limit = pLimit(CONCURRENCY_LIMIT);
 const subdomainsMap = {
 	us: "https://www.ebay.com",
 	usa: "https://www.ebay.com",
+	philippines: "https://www.ebay.ph",
 	australia: "https://www.ebay.com.au",
 	austria: "https://www.ebay.at",
 	canada: "https://www.ebay.ca",
@@ -52,7 +53,6 @@ const subdomainsMap = {
 	italy: "https://www.ebay.it",
 	malaysia: "https://www.ebay.com.my",
 	netherlands: "https://www.ebay.nl",
-	philippines: "https://www.ebay.ph",
 	poland: "https://www.ebay.pl",
 	singapore: "https://www.ebay.com.sg",
 	spain: "https://www.ebay.es",
@@ -378,13 +378,15 @@ export default class ProductsController {
 			});
 		}
 
-		// Create a list of domains to try, starting with the requested country
+		// Create a list of domains to try
+		// Start with the requested country
 		const triedDomains = new Set();
 		const domainsToTry = [];
 		if (subdomainsMap[country]) {
 			domainsToTry.push(subdomainsMap[country]);
 			triedDomains.add(subdomainsMap[country]);
 		}
+
 		// Add the other domains, without repeating
 		for (const key in subdomainsMap) {
 			const dom = subdomainsMap[key];
@@ -393,6 +395,7 @@ export default class ProductsController {
 				triedDomains.add(dom);
 			}
 		}
+
 		// Add SERVER if not in the list
 		if (SERVER && !triedDomains.has(SERVER)) {
 			domainsToTry.push(SERVER);
@@ -439,11 +442,21 @@ export default class ProductsController {
 			const requestedDomain =
 				subdomainsMap[country] || subdomainsMap["us"] || SERVER;
 
+			// Check if the found domain is a US domain
+			const usDomains = [subdomainsMap["us"], subdomainsMap["usa"]];
+			const found_in_global_store = usDomains.includes(foundDomain);
+
 			let request_info = {
-				found_in_requested_domain: foundDomain === requestedDomain,
 				requested_domain: requestedDomain,
 				found_in_domain: foundDomain,
+				found_in_global_store: found_in_global_store,
+				found_in_requested_domain: foundDomain === requestedDomain,
 			};
+
+			if (foundDomain !== requestedDomain) {
+				request_info.message = `The product is probably no longer available on ${requestedDomain}, but is available on ${foundDomain}.`;
+			}
+
 			foundProductInfo.push(request_info);
 
 			return res.json(foundProductInfo);
