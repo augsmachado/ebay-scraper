@@ -1,127 +1,249 @@
-# README
-Ebay Data Scraper is the easiest way to get access to product, price, sales rank and reviews data from Ebay in JSON format.
+# eBay Scraper API – Endpoint Documentation
 
-Read more in [Postman Documenter](https://documenter.getpostman.com/view/4547078/2s84LStAFX)
+API for intelligent scraping of eBay products, offers, and sellers, with centralized API key validation, concurrency control, optimized caching, multi-domain search, and automated testing with full coverage. Includes robust endpoints for querying products, details, offers, server status, and seller status, plus intelligent fallback between subdomains and comprehensive error handling.
 
-## v3.0.1-beta (new release)
+## v3.x.x-beta (new release)
 
-**_New Features_**
+### Authentication
 
--   add cache for response
--   new endpoints to get tech, home and fashion deals
--   new payload response: /products and /status
--   if payload's value is not informed by seller, then it will be filled like "uninformed"
--   new endpoint to get product reviews
--   this new version fix bugs like filling in empty fields, allowing searches with multiple terms, bringing more details about the product and the seller
--    add upc code to products
--    add endpoint to search products by seller
+All endpoints (except `/status` and `/status/api`) require the header:
 
-We have unified the **product details and seller feedback endpoints** under the following path **/products/{id}**. In this new configuration, in addition to the product details, you will also find a **REVIEWS object** that contains the following information:
-- seller name
-- link to the seller logo
-- percentage of positive feedbacks
-- number of products that have been sold
-- number of feedbacks received for the product
-- if present on Ebay, then there will be a Read More section
-
-
-# **_Support for eBay subdomains_**
-
-The USA subdomain not need to be selected, because it is the mais domain.
-
-This feature is supported by the following endpoints:
-
--   **GET**/products
-
-If you want to access a subdomain, provide the **country** parameter with one of the supported countries below.
-
--   **australia**: http://www.ebay.com.au
--   **austria**: http://www.ebay.at
--   **canada**: http://www.ebay.ca
--   **france**: http://www.ebay.fr
--   **germany**: http://www.ebay.de
--   **hong kong**: http://www.ebay.com.hk
--   **ireland**: http://www.ebay.ie
--   **italy**: http://www.ebay.it
--   **malaysia**: http://www.ebay.com.my
--   **netherlands**: http://www.ebay.nl
--   **philippines**: http://www.ebay.ph
--   **poland**: http://www.ebay.pl
--   **singapore**: http://www.ebay.com.sg
--   **spain**: http://www.ebay.es
--   **switzerland**: http://www.ebay.ch
--   **united kingdom**: http://www.ebay.co.uk
-
-
-# Endpoint answer
-**| products |**
-
--   GET/products
-
-    -   params
-        -   page_number: **mandatory**
-        -   product: **mandatory**
-        -   country: **optional**
-    -   response
-        -   **new keys**: sales_potential and reviews
-
+```bash
+	x-api-key: <your-base64-key>
 ```
+
+### Endpoints
+
+#### Supported Countries
+
+To search in a specific eBay subdomain, use the `country` query parameter with one of the following values:
+
+| Country        | Code        | Subdomain               |
+| -------------- | ----------- | ----------------------- |
+| United States  | us, usa     | https://www.ebay.com    |
+| Philippines    | philippines | https://www.ebay.ph     |
+| australia      | australia   | https://www.ebay.com.au |
+| Austria        | austria     | https://www.ebay.at     |
+| Canada         | canada      | https://www.ebay.ca     |
+| France         | france      | https://www.ebay.fr     |
+| Germany        | germany     | https://www.ebay.de     |
+| Hong Kong      | hong kong   | https://www.ebay.com.hk |
+| Ireland        | ireland     | https://www.ebay.ie     |
+| Italy          | italy       | https://www.ebay.it     |
+| Malaysia       | malaysia    | https://www.ebay.com.my |
+| Netherlands    | netherlands | https://www.ebay.nl     |
+| Poland         | poland      | https://www.ebay.pl     |
+| Singapore      | singapore   | https://www.ebay.com.sg |
+| Spain          | spain       | https://www.ebay.es     |
+| Switzerland    | switzerland | https://www.ebay.ch     |
+| United Kingdom | uk          | https://www.ebay.co.uk  |
+
+#### API Status
+
+-   `GET /status` and `GET /status/api`: Returns the API status.
+
+**Response:**
+
+```json
+{
+	"msg": "API status 🚀",
+	"name": "ebay-scraper-api",
+	"environment": "production",
+	"version": "3.3.1-beta",
+	"uptime": 1710000000000,
+	"hash": "uuid"
+}
+```
+
+#### Server Status
+
+-   `GET /status/server`: Returns the scraping server (eBay) status.
+
+**Response:**
+
+```json
+{
+	"msg": "Server status 🚀",
+	"name": "ebay-scraper-server",
+	"environment": "production",
+	"version": "3.3.1-beta",
+	"status": "200",
+	"status_text": "OK",
+	"uptime": 1710000000000,
+	"hash": "uuid"
+}
+```
+
+#### Search products
+
+-   `GET /products`: Search for products on eBay.
+
+**Query parameters**
+
+-   **product_name** (_required_): Product name to search.
+-   **country** (_optional_): eBay country/subdomain (e.g. us, france, germany). Default: us.
+-   **buy_now** (_optional_): If true, only "Buy Now" products.
+
+**Example**
+
+```bash
+	GET /products?product_name=iphone&country=us
+```
+
+**Response**
+
+```json
 [
-    {
-        "product_id": "115576217898",
-        "name": "New ListingNEW HP 564 3-Pack CYAN/YELLOW/MAGENTA Ink Cartridges + Photo Paper J2X80AN QTY 2",
-        "condition": "Brand New",
-        "price": "C $26.11",
-        "discount": "uninformed",
-        "product_location": "from United States",
-        "logistics_cost": "+C $37.56 shipping estimate",
-        "description": "Brand New",
-        "sales_potential": "uninformed",
-        "link": "https://www.ebay.ca/itm/115576217898?epid=6019370045&amp;hash=item1ae8e1212a:g:aeIAAOSwSxNjVHUG&amp;amdata=enc%3AAQAHAAAA4KBFkkcuHmN7YPLlgNa7crSHDtCOIqG3j0cLesS71a%2F3s%2FbH%2B6I7ZGPkfiwcKLtDx40N7u5INZuvWc8xH2sy0IfVpJVWt4zdAN%2BSS2VI5wNyP1bCbaa%2FFYxlnNRttXGirPl%2B5EdQ8f5T1PFdRZ7FAau2HHx6RCSsAG2tbbO12fyln34LlmEVOcJzVM7nywncTapPxy5uRxZimVc6hSzamWLyp3FM9xl0QheRtHdyfWk8oZxsMFVCsLINdHzDMBEg8EqVMCdSEFRI56q1SER9Fop7swpobxpUx7s1pYVFy9hZ%7Ctkp%3ABk9SR5aly7CAYQ",
-        "reviews": "https://www.ebay.ca/p/6019370045?iid=115576217898&amp;rt=nc#UserReviews",
-        "thumbnail": "https://i.ebayimg.com/thumbs/images/g/aeIAAOSwSxNjVHUG/s-l225.jpg"
-    }
- ]
-```
-
--   GET/products/{id}
-
-    -   params
-        -   product_id: **mandatory**
-        -   country: **optional**
-
-```
-[
-    {
-        "product_id": "326150465337",
-        "product_name": "Apresentador a laser antimicrobiano Targus Control Max modo duplo com temporizador",
-        "link": "https://www.ebay.com/itm/326150465337",
-        "quantity_available": "undefined",
-        "price": "US $28,49",
-        "discounted_price": "",
-        "logistics_cost": "Frete:Pode não fazer envios para Brasil. Leia a descrição do item ou contate o vendedor para saber quais são as opções de envio. Ver detalhespara envioLocalizado em: Brooklyn, New York, Estados Unidos",
-        "last_24_hours": "",
-        "delivery": "Entrega:Varia",
-        "return_period": "O",
-        "description": "Apresentador a laser antimicrobiano Targus Control Max modo duplo com temporizador ",
-        "upc": "092636356897",
-        "shipping": "Localizado em: Brooklyn, New York, Estados Unidos",
-        "product_images": [
-            "https://i.ebayimg.com/images/g/urIAAOSwGbxmXiJe/s-l140.jpg",
-            "https://i.ebayimg.com/images/g/ve8AAOSwZGpmXiJf/s-l140.jpg"
-        ],
-        "seller_infos": [
-            {
-                "seller": "DRWIRELESSLI",
-                "logotype": "https://i.ebayimg.com/images/g/FO8AAOSwPwJhTNom/s-l140.jpg",
-                "contact": "https://www.ebay.com/cnt/FindAnswers?ShowSellerFAQ=&item_id=326150465337&requested=drwirelessli&redirect=0&frm=284&rt=nc&ssPageName=PageSellerM2MFAQ_VI&_trksid=p4429486.m145687.l149087&_caprdt=1",
-                "positive_feedback": "99,1%",
-                "sold_items": "",
-                "number_feedbacks": "",
-                "store_link": "https://www.ebay.com/sch/drwirelessli/m.html?item=326150465337&rt=nc&_trksid=p4429486.m145687.l2562"
-            }
-        ]
-    }
+	{
+		"product_id": "12345",
+		"name": "IPHONE",
+		"condition": "NEW",
+		"price": "$1000",
+		"discount": "uninformed",
+		"product_location": "USA",
+		"logistics_cost": "$10",
+		"description": "SOME DESCRIPTION",
+		"sales_potential": "uninformed",
+		"link": "https://www.ebay.com/itm/12345",
+		"reviews": "https://www.ebay.com/itm/12345#reviews",
+		"thumbnail": "https://img.ebay.com/1.jpg"
+	}
 ]
+```
 
+**Response codes**
+
+-   **200**: Success
+-   **400**: Invalid product name
+-   **412**: Product name too short or invalid API key
+-   **500**: Internal error
+
+#### Product details
+
+-   `GET /products/:id`: Get product details by ID, searching across multiple domains and returning domain info.
+
+**Route parameters**
+
+-   **id**: Product ID
+
+**Query parameters**
+
+-   **country** (_optional_): eBay country/subdomain (e.g. us, france, ...)
+
+**Example**
+
+```bash
+	GET /products/12345?country=france
+```
+
+**Response**
+
+```json
+[
+	{
+		"product_id": "12345",
+		"product_name": "iPhone 14",
+		"condition": "NEW",
+		"price": "$1000",
+		"seller_infos": [ ... ],
+		"product_images": [ ... ],
+		...
+	},
+	{
+		"requested_domain": "https://www.ebay.fr",
+		"found_in_domain": "https://www.ebay.com",
+		"found_in_global_store": true,
+		"found_in_requested_domain": false,
+		"message": "The product is probably no longer available on https://www.ebay.fr, but is available on https://www.ebay.com."
+	}
+]
+```
+
+**Response codes**:
+
+-   **200**: Success
+-   **404**: Product not found in any domain
+-   **412**: Invalid API key
+-   **500**: Internal error
+
+#### Deals
+
+-   `GET /deals`: Returns featured deals from eBay.
+-   `GET /deals/tech`: Returns tech deals.
+-   `GET /deals/fashion`: Returns fashion deals.
+-   `GET /deals/home`: Returns home/decoration deals.
+
+**Response**
+
+```json
+[
+	{
+		"product_name": "Product 1",
+		"price": "10.00",
+		"original_price": "20.00",
+		"currency": "USD",
+		"discount": "-50.00%",
+		"product_condition": "New",
+		"sale_status": "Hot",
+		"link": "https://ebay.com/p1",
+		"image": "https://img.com/1.jpg"
+	}
+]
+```
+
+**Response codes**
+
+-   **200**: Success
+-   **412**: Invalid API key
+-   **500**: Internal error
+
+#### Seller
+
+-   `GET /seller`: Search for products from a specific seller.
+
+**Query parameters**
+
+-   **seller_name** (_required_): Seller name
+-   **page** (_optional_): Results page (default: 1)
+
+**Example**
+
+```bash
+	GET /seller?seller_name=beststore&page=2
+```
+
+**Response**
+
+```json
+[
+	{
+		"product_id": "12345",
+		"name": "PRODUCT 1",
+		"condition": "NEW",
+		"price": "$100",
+		"product_location": "USA",
+		"logistics_cost": "$10",
+		"link": "https://www.ebay.com/itm/12345",
+		"thumbnail": "https://img.ebay.com/1.jpg"
+	}
+]
+```
+
+**Response codes**
+
+-   **200**: Success
+-   **412**: Seller name too short or invalid API key
+-   **500**: Internal error
+
+### Notes
+
+-   All endpoints (except `/status`) require the `x-api-key` header with the key encoded in base64.
+-   Scraping endpoints may return extra fields depending on the product or seller.
+-   In case of error, the response will have the format:
+
+```json
+{
+	"error": "Error description",
+	"details": "Technical details"
+}
 ```
