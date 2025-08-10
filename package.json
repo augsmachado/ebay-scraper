@@ -12,17 +12,17 @@
 	"author": "Augusto Machado",
 	"license": "CC0 1.0 Universal",
 	"dependencies": {
-		"axios": "^1.8.2",
+		"axios": "^1.11.0",
 		"axios-retry": "^4.5.0",
-		"cheerio": "^1.0.0",
-		"dotenv": "^16.4.7",
-		"express": "^4.21.2",
-		"got": "^14.4.6",
+		"cheerio": "^1.1.2",
+		"dotenv": "^17.2.1",
+		"express": "^5.1.0",
+		"got": "^14.4.7",
 		"node-cache": "^5.1.2",
 		"p-limit": "^6.2.0",
 		"uuid": "^11.1.0"
 	},
 	"devDependencies": {
-		"nodemon": "^3.1.9"
+		"nodemon": "^3.1.10"
 	}
 }
