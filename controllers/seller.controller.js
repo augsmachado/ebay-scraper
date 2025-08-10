@@ -93,7 +93,11 @@ export default class SellersController {
 
 			res.json(ebay_products);
 		} catch (err) {
-			const status = err.message.includes("API_KEY") ? 412 : 500;
+			const status =
+				err.message.includes("API_KEY") ||
+				err.message.includes("x-api-key")
+					? 412
+					: 500;
 			res.status(status).json({
 				error:
 					status === 412

@@ -2,11 +2,14 @@
 
 import SellersController from "../../controllers/seller.controller.js";
 import axios from "axios";
-import cheerio from "cheerio";
 import { validateApiKey } from "../../utils/auth.js";
 
+jest.mock("cheerio", () => ({
+	load: jest.fn(),
+}));
+import cheerio from "cheerio";
+
 jest.mock("axios");
-jest.mock("cheerio");
 jest.mock("../../utils/auth.js");
 
 const SERVER = "https://www.ebay.com";
@@ -15,6 +18,18 @@ const MINIMUM_OF_LETTERS = 2;
 // Patch globals for the controller
 global.SERVER = SERVER;
 global.MINIMUM_OF_LETTERS = MINIMUM_OF_LETTERS;
+
+function makeElementMock(data) {
+	return {
+		find: jest.fn((selector) => {
+			const val = data[selector] || {};
+			return {
+				text: () => val.text ?? "",
+				attr: () => val.attr ?? undefined,
+			};
+		}),
+	};
+}
 
 describe("SellersController.getSellerProducts", () => {
 	let req, res;
@@ -39,73 +54,46 @@ describe("SellersController.getSellerProducts", () => {
 		const fakeHtml =
 			'<li class="s-item s-item__pl-on-bottom"></li><li class="s-item s-item__pl-on-bottom"></li>';
 		const fakeProducts = [
-			{
-				find: jest.fn().mockReturnValue({
-					text: () => "Product 1",
-					attr: () => "https://www.ebay.com/itm/12345?param=1",
-				}),
-				find: jest.fn().mockReturnValue({
-					text: () => "New",
-					attr: () => "https://www.ebay.com/itm/12345?param=1",
-				}),
-				find: jest.fn().mockReturnValue({
-					text: () => "$10.00",
-					attr: () => "https://www.ebay.com/itm/12345?param=1",
-				}),
-				find: jest.fn().mockReturnValue({
-					text: () => "USA",
-					attr: () => "https://www.ebay.com/itm/12345?param=1",
-				}),
-				find: jest.fn().mockReturnValue({
-					text: () => "$5.00",
-					attr: () => "https://www.ebay.com/itm/12345?param=1",
-				}),
-				find: jest.fn().mockReturnValue({
-					attr: () => "https://www.ebay.com/itm/12345?param=1",
-				}),
-				find: jest.fn().mockReturnValue({
-					attr: () => "https://img.ebay.com/1.jpg",
-				}),
-			},
-			{
-				find: jest.fn().mockReturnValue({
-					text: () => "Product 2",
-					attr: () => "https://www.ebay.com/itm/67890?param=2",
-				}),
-				find: jest.fn().mockReturnValue({
-					text: () => "Used",
-					attr: () => "https://www.ebay.com/itm/67890?param=2",
-				}),
-				find: jest.fn().mockReturnValue({
-					text: () => "$20.00",
-					attr: () => "https://www.ebay.com/itm/67890?param=2",
-				}),
-				find: jest.fn().mockReturnValue({
-					text: () => "UK",
-					attr: () => "https://www.ebay.com/itm/67890?param=2",
-				}),
-				find: jest.fn().mockReturnValue({
-					text: () => "$10.00",
-					attr: () => "https://www.ebay.com/itm/67890?param=2",
-				}),
-				find: jest.fn().mockReturnValue({
-					attr: () => "https://www.ebay.com/itm/67890?param=2",
-				}),
-				find: jest.fn().mockReturnValue({
-					attr: () => "https://img.ebay.com/2.jpg",
-				}),
-			},
+			makeElementMock({
+				"div.s-item__title": { text: "Product 1" },
+				"div.s-item__subtitle > span.SECONDARY_INFO": { text: "New" },
+				"span.s-item__price": { text: "$10.00" },
+				"span.s-item__location.s-item__itemLocation": { text: "USA" },
+				"span.s-item__shipping.s-item__logisticsCost": {
+					text: "$5.00",
+				},
+				"a.s-item__link": {
+					attr: "https://www.ebay.com/itm/12345?param=1",
+				},
+				"div.s-item__image-wrapper > img": {
+					attr: "https://img.ebay.com/1.jpg",
+				},
+			}),
+			makeElementMock({
+				"div.s-item__title": { text: "Product 2" },
+				"div.s-item__subtitle > span.SECONDARY_INFO": { text: "Used" },
+				"span.s-item__price": { text: "$20.00" },
+				"span.s-item__location.s-item__itemLocation": { text: "UK" },
+				"span.s-item__shipping.s-item__logisticsCost": {
+					text: "$10.00",
+				},
+				"a.s-item__link": {
+					attr: "https://www.ebay.com/itm/67890?param=2",
+				},
+				"div.s-item__image-wrapper > img": {
+					attr: "https://img.ebay.com/2.jpg",
+				},
+			}),
 		];
-		const $ = jest.fn();
-		$.mockReturnValue(fakeProducts[0]);
-		$.mockReturnValueOnce(fakeProducts[0]).mockReturnValueOnce(
-			fakeProducts[1]
-		);
-		$.prototype.each = function (cb) {
-			fakeProducts.forEach((el, i) => cb(i, el));
+		const products = {
+			each: (cb) => fakeProducts.forEach((el, i) => cb(i, el)),
 		};
+		const $ = jest.fn((selector) => {
+			if (selector === "li.s-item.s-item__pl-on-bottom") return products;
+			if (fakeProducts.includes(selector)) return selector;
+			return {};
+		});
 		cheerio.load.mockReturnValue($);
-		$.mockReturnValue({ length: 2, each: $.prototype.each });
 
 		axios.get.mockResolvedValue({ data: fakeHtml });
 
@@ -124,11 +112,13 @@ describe("SellersController.getSellerProducts", () => {
 		// Arrange
 		validateApiKey.mockImplementation(() => true);
 		req.query = { seller_name: "store" };
-		cheerio.load.mockReturnValue({
-			$: () => [],
-			"li.s-item.s-item__pl-on-bottom": [],
-			each: jest.fn(),
+
+		const products = { each: jest.fn() };
+		const $ = jest.fn((selector) => {
+			if (selector === "li.s-item.s-item__pl-on-bottom") return products;
+			return {};
 		});
+		cheerio.load.mockReturnValue($);
 		axios.get.mockResolvedValue({ data: "" });
 
 		// Act

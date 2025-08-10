@@ -24,28 +24,26 @@ export default class StatusController {
 
 	static async getStatusServer(req, res) {
 		const domain = process.env.SERVER_BASE_URL;
-
-		axios
-			.get(`${domain}/b/Electronics/bn_7000259124`)
-			.then(function (response) {
-				let resp = {
-					msg: "Server status 🚀",
-					name: process.env.SERVER_NAME,
-					environment: process.env.SERVER_ENVIRONMENT,
-					version: process.env.SERVER_VERSION,
-					status: `${response.status}`,
-					status_text: `${response.statusText}`,
-					uptime: new Date().getTime(),
-					hash: uuidv4(),
-				};
-
-				res.json(resp);
-			})
-			.catch((err) => {
-				res.status(503).json({
-					error: "Unable to request server status",
-					details: `${err}`,
-				});
+		try {
+			const response = await axios.get(
+				`${domain}/b/Electronics/bn_7000259124`
+			);
+			let resp = {
+				msg: "Server status 🚀",
+				name: process.env.SERVER_NAME,
+				environment: process.env.SERVER_ENVIRONMENT,
+				version: process.env.SERVER_VERSION,
+				status: `${response.status}`,
+				status_text: `${response.statusText}`,
+				uptime: new Date().getTime(),
+				hash: uuidv4(),
+			};
+			res.json(resp);
+		} catch (err) {
+			res.status(503).json({
+				error: "Unable to request server status",
+				details: `${err}`,
 			});
+		}
 	}
 }

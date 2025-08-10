@@ -91,7 +91,11 @@ export default class DealsController {
 			});
 			res.json(deals);
 		} catch (err) {
-			const status = err.message.includes("API_KEY") ? 412 : 500;
+			const status =
+				err.message.includes("API_KEY") ||
+				err.message.includes("x-api-key")
+					? 412
+					: 500;
 			res.status(status).json({
 				error:
 					status === 412
@@ -184,7 +188,11 @@ export default class DealsController {
 			});
 			res.json(deals);
 		} catch (err) {
-			const status = err.message.includes("API_KEY") ? 412 : 500;
+			const status =
+				err.message.includes("API_KEY") ||
+				err.message.includes("x-api-key")
+					? 412
+					: 500;
 			res.status(status).json({
 				error:
 					status === 412
@@ -277,7 +285,11 @@ export default class DealsController {
 			});
 			res.json(deals);
 		} catch (err) {
-			const status = err.message.includes("API_KEY") ? 412 : 500;
+			const status =
+				err.message.includes("API_KEY") ||
+				err.message.includes("x-api-key")
+					? 412
+					: 500;
 			res.status(status).json({
 				error:
 					status === 412
@@ -370,7 +382,11 @@ export default class DealsController {
 			});
 			res.json(deals);
 		} catch (err) {
-			const status = err.message.includes("API_KEY") ? 412 : 500;
+			const status =
+				err.message.includes("API_KEY") ||
+				err.message.includes("x-api-key")
+					? 412
+					: 500;
 			res.status(status).json({
 				error:
 					status === 412
