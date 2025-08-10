@@ -61,7 +61,7 @@ const subdomainsMap = {
 	singapore: "https://www.ebay.com.sg",
 	spain: "https://www.ebay.es",
 	switzerland: "https://www.ebay.ch",
-	"united kingdom": "https://www.ebay.co.uk",
+	uk: "https://www.ebay.co.uk",
 };
 
 function extractProductList($, product_name) {
