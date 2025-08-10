@@ -243,9 +243,15 @@ function extractProductInfo($, id, link) {
 			"div.ux-labels-values__values-content > div > span.ux-textspans.ux-textspans--SECONDARY"
 		);
 
+		const condition = getText(
+			$(element),
+			"div.vim.x-item-condition > div.x-item-condition-text > div.ux-icon-text > span.ux-icon-text__text > span.clipped"
+		);
+
 		product_info.push({
 			product_id: id,
 			product_name: product_name.replace(/[_-]/g, " "),
+			condition: condition,
 			link: link,
 			quantity_available:
 				quantity_available === "undefined"
@@ -267,7 +273,7 @@ function extractProductInfo($, id, link) {
 					? delivery_global
 					: delivery_local.length > 0
 					? delivery_local
-					: "uninformed",
+					: null,
 			return_period: return_period.substring(
 				0,
 				return_period.indexOf(" ")
@@ -278,8 +284,8 @@ function extractProductInfo($, id, link) {
 					? upc
 					: aen_code && aen_code.length > 0
 					? aen_code
-					: "uninformed",
-			aen: aen_code && aen_code.length > 0 ? aen_code : "uninformed",
+					: null,
+			aen: aen_code && aen_code.length > 0 ? aen_code : null,
 			shipping: shipping,
 			product_images: product_images,
 			seller_infos: seller_infos,
