@@ -24,6 +24,9 @@
 -   Added Procfile for deployment on platforms like Heroku/Railway.
 -   Added Babel config with ES module syntax for Jest compatibility.
 -   Added instructions and support for running tests with Jest and Babel in ES module projects.
+-   Ensures that $(element) returns the element mock itself, avoiding "is not a function" errors.
+-   Adjusts mock utilities to facilitate maintenance and reuse in tests.
+-   Ensures that all scraping and API key tests pass with full coverage.
 
 ### Fixed
 
@@ -32,6 +35,8 @@
 -   Fixed import errors by ensuring .js extension is used in all ES module imports.
 -   Fixed decoding errors in status endpoint by switching to HEAD requests.
 -   Fixed cache middleware to handle undefined id and errors thrown by cache methods.
+-   Fixed all Cheerio mocks in controller tests (Products, Deals, Sellers) to correctly simulate .find, .text, .attr, and .each, allowing realistic element parsing.
+-   Fixed and standardized scripts and configurations to run Jest with ES Modules and Babel.
 
 ### Changed
 
