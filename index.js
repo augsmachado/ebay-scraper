@@ -9,7 +9,12 @@ import deals from "./routes/deals.routes.js";
 import seller from "./routes/seller.routes.js";
 
 // Define .env config
-dotenv.config();
+dotenv.config({
+	path: ".env",
+	override: true,
+	debug: true,
+	encoding: "utf-8",
+});
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -37,7 +42,7 @@ app.use("/products", verifyCache, products);
 app.use("/deals", verifyCache, deals);
 app.use("/seller", verifyCache, seller);
 
-app.use("*", (req, res) => {
+app.use(/(.*)/, (req, res) => {
 	res.status(400).json({ error: "Not route found" });
 });
 

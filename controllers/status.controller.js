@@ -1,9 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
 import axios from "axios";
-import dotenv from "dotenv";
-
-// Define .env config
-dotenv.config();
 
 export default class StatusController {
 	static async getStatusApi(req, res) {
@@ -30,7 +26,7 @@ export default class StatusController {
 		const domain = process.env.SERVER_BASE_URL;
 
 		axios
-			.get(`${domain}`)
+			.get(`${domain}/b/Electronics/bn_7000259124`)
 			.then(function (response) {
 				let resp = {
 					msg: "Server status 🚀",
