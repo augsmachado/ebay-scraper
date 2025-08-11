@@ -10,49 +10,6 @@
 
 ### Removed
 
-## [Released on August 10, 2025]
-
-### Added
-
--   Implemented comprehensive unit tests for all controllers and middleware, including:
-    -   ProductsController, DealsController, SellersController, StatusController, and verifyCache middleware.
-    -   100% line and branch coverage, covering happy paths, edge cases, and error cases.
--   Added centralized API key validation utility (validateApiKey) in utils/auth.js and refactored all controllers to use it.
--   Added error handling for missing or invalid API key in all endpoints.
--   Added fallback logic in product detail endpoint to search across all eBay subdomains, returning the first found product and indicating the domain.
--   Added support for HEAD requests in status endpoint to avoid decoding errors.
--   Added Procfile for deployment on platforms like Heroku/Railway.
--   Added Babel config with ES module syntax for Jest compatibility.
--   Added instructions and support for running tests with Jest and Babel in ES module projects.
--   Ensures that $(element) returns the element mock itself, avoiding "is not a function" errors.
--   Adjusts mock utilities to facilitate maintenance and reuse in tests.
--   Ensures that all scraping and API key tests pass with full coverage.
-
-### Fixed
-
--   Fixed bug where multiple responses could be sent in controllers, causing ERR_HTTP_HEADERS_SENT.
--   Fixed ReferenceError for api_key by removing legacy variable usage after refactoring to use validateApiKey.
--   Fixed import errors by ensuring .js extension is used in all ES module imports.
--   Fixed decoding errors in status endpoint by switching to HEAD requests.
--   Fixed cache middleware to handle undefined id and errors thrown by cache methods.
--   Fixed all Cheerio mocks in controller tests (Products, Deals, Sellers) to correctly simulate .find, .text, .attr, and .each, allowing realistic element parsing.
--   Fixed and standardized scripts and configurations to run Jest with ES Modules and Babel.
-
-### Changed
-
--   Refactored all controllers to use the centralized validateApiKey function for API key validation.
--   Refactored error handling in controllers to use try-catch and return appropriate status codes and messages.
--   Refactored product detail endpoint to return additional info about the domain where the product was found.
--   Refactored test setup to use Babel ES module syntax for compatibility with Jest.
-    Updated test scripts and documentation for running tests in ES module projects.
-
-### Removed
-
--   Removed manual API key decoding and validation logic from all controllers.
--   Removed duplicate and legacy error handling code in controllers.
--   Removed unused variables and legacy code paths after refactoring to use centralized utilities.
--   Removed direct use of got for HTTP requests; all requests now use axios.
-
 ## [Released on June 7, 2025]
 
 ### Added
