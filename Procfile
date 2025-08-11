@@ -1,1 +1,1 @@
-web: node --max-old-space-size=512 --expose-gc index.js
+web: node --max-old-space-size=1024 --expose-gc index.js

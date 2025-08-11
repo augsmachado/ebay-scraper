@@ -39,7 +39,7 @@ const { API_KEY } = process.env;
 const MINIMUM_OF_LETTERS = 2;
 
 // Limit the number of concurrent requests to avoid overwhelming the server
-const CONCURRENCY_LIMIT = 20;
+const CONCURRENCY_LIMIT = 10;
 const limit = pLimit(CONCURRENCY_LIMIT);
 
 // Define ebay subdomains
