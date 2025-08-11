@@ -12,7 +12,7 @@ import seller from "./routes/seller.routes.js";
 dotenv.config({
 	path: ".env",
 	override: true,
-	debug: true,
+	debug: false,
 	encoding: "utf-8",
 });
 const app = express();
