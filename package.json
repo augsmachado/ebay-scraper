@@ -1,12 +1,13 @@
 {
 	"name": "backend",
 	"version": "3.0.0",
-	"description": "",
+	"description": "Node.js API for intelligent scraping of eBay products, offers, and sellers, with centralized API key validation, concurrency control, optimized caching, multi-domain search, and automated testing with full coverage. Includes robust endpoints for querying products, details, offers, server status, and seller status, plus intelligent fallback between subdomains and comprehensive error handling.",
 	"main": "index.js",
 	"type": "module",
 	"scripts": {
 		"start": "node --max-old-space-size=512 --expose-gc index.js",
-		"dev": "nodemon --inspect index.js"
+		"dev": "nodemon --inspect index.js",
+		"test": "jest"
 	},
 	"keywords": [],
 	"author": "Augusto Machado",
@@ -17,12 +18,15 @@
 		"cheerio": "^1.1.2",
 		"dotenv": "^17.2.1",
 		"express": "^5.1.0",
-		"got": "^14.4.7",
 		"node-cache": "^5.1.2",
 		"p-limit": "^6.2.0",
 		"uuid": "^11.1.0"
 	},
 	"devDependencies": {
+		"@babel/core": "^7.28.0",
+		"@babel/preset-env": "^7.28.0",
+		"babel-jest": "^30.0.5",
+		"jest": "^30.0.5",
 		"nodemon": "^3.1.10"
 	}
 }
