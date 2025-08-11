@@ -4,3 +4,6 @@ update-dependencies:
 
 run-dev:
 	nodemon index.js
+
+run-test:
+	npm test

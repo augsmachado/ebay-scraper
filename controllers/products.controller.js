@@ -1,8 +1,13 @@
 import axios from "axios";
 import axiosRetry from "axios-retry";
 import * as cheerio from "cheerio";
-import dotenv from "dotenv";
 import pLimit from "p-limit";
+import dotenv from "dotenv";
+
+import { validateApiKey } from "../utils/auth.js";
+
+// Define .env config
+dotenv.config();
 
 // Configure automatic retry for Axios:
 // - 3 attempts
@@ -29,13 +34,12 @@ axiosRetry(axios, {
 });
 
 // Define .env config
-dotenv.config();
 const SERVER = process.env.SERVER_BASE_URL;
 const { API_KEY } = process.env;
 const MINIMUM_OF_LETTERS = 2;
 
 // Limit the number of concurrent requests to avoid overwhelming the server
-const CONCURRENCY_LIMIT = 20;
+const CONCURRENCY_LIMIT = 10;
 const limit = pLimit(CONCURRENCY_LIMIT);
 
 // Define ebay subdomains
@@ -239,9 +243,15 @@ function extractProductInfo($, id, link) {
 			"div.ux-labels-values__values-content > div > span.ux-textspans.ux-textspans--SECONDARY"
 		);
 
+		const condition = getText(
+			$(element),
+			"div.vim.x-item-condition > div.x-item-condition-text > div.ux-icon-text > span.ux-icon-text__text > span.clipped"
+		);
+
 		product_info.push({
 			product_id: id,
 			product_name: product_name.replace(/[_-]/g, " "),
+			condition: condition,
 			link: link,
 			quantity_available:
 				quantity_available === "undefined"
@@ -263,7 +273,7 @@ function extractProductInfo($, id, link) {
 					? delivery_global
 					: delivery_local.length > 0
 					? delivery_local
-					: "uninformed",
+					: null,
 			return_period: return_period.substring(
 				0,
 				return_period.indexOf(" ")
@@ -274,8 +284,8 @@ function extractProductInfo($, id, link) {
 					? upc
 					: aen_code && aen_code.length > 0
 					? aen_code
-					: "uninformed",
-			aen: aen_code && aen_code.length > 0 ? aen_code : "uninformed",
+					: null,
+			aen: aen_code && aen_code.length > 0 ? aen_code : null,
 			shipping: shipping,
 			product_images: product_images,
 			seller_infos: seller_infos,
@@ -307,22 +317,22 @@ function normalizeCountryQuery(queryCountry) {
 
 export default class ProductsController {
 	static async getProducts(req, res) {
-		const country = normalizeCountryQuery(req.query.country);
-		const domain = subdomainsMap[country] || subdomainsMap["us"] || SERVER;
-		const buy_now = false || req.query.buy_now;
+		try {
+			validateApiKey(req.headers["x-api-key"]);
 
-		let { product_name } = req.query;
-		if (typeof product_name !== "string") {
-			return res.status(400).json({
-				error: "Invalid product name",
-				details: "Product name must be a string",
-			});
-		}
+			const country = normalizeCountryQuery(req.query.country);
+			const domain =
+				subdomainsMap[country] || subdomainsMap["us"] || SERVER;
+			const buy_now = false || req.query.buy_now;
 
-		const headers = req.headers["x-api-key"];
-		const api_key = Buffer.from(headers, "base64").toString();
+			let { product_name } = req.query;
+			if (typeof product_name !== "string") {
+				return res.status(400).json({
+					error: "Invalid product name",
+					details: "Product name must be a string",
+				});
+			}
 
-		if (api_key === API_KEY) {
 			let link = `${domain}/sch/i.html?_nkw=${product_name}&_sacat=0&_from=R33&_ipg=240&_sop=12`;
 
 			if (buy_now == true) {
@@ -355,118 +365,135 @@ export default class ProductsController {
 					details: "Provide a product name",
 				});
 			}
-		} else {
-			res.status(412).json({
-				error: "[412] Precondition failed",
-				details: "Provide Ebay Scraper API_KEY",
+		} catch (err) {
+			const status =
+				err.message.includes("API_KEY") ||
+				err.message.includes("x-api-key")
+					? 412
+					: 500;
+			res.status(status).json({
+				error:
+					status === 412
+						? "[412] Precondition failed"
+						: "Unable to get products on server",
+				details: `${err.message}`,
 			});
 		}
 	}
 
 	static async getProductById(req, res) {
-		const { id } = req.params;
-		const sanitizedId = id.replace(/[^a-zA-Z0-9]/g, "");
-		const country = normalizeCountryQuery(req.query.country);
-		const domain = subdomainsMap[country] || subdomainsMap["us"] || SERVER;
-		const headers = req.headers["x-api-key"];
-		const api_key = Buffer.from(headers, "base64").toString();
+		try {
+			validateApiKey(req.headers["x-api-key"]);
 
-		if (api_key !== API_KEY) {
-			return res.status(412).json({
-				error: "[412] Precondition failed",
-				details: "Provide Ebay Scraper API_KEY",
-			});
-		}
+			const { id } = req.params;
+			const sanitizedId = id.replace(/[^a-zA-Z0-9]/g, "");
+			const country = normalizeCountryQuery(req.query.country);
+			const domain =
+				subdomainsMap[country] || subdomainsMap["us"] || SERVER;
 
-		// Create a list of domains to try
-		// Start with the requested country
-		const triedDomains = new Set();
-		const domainsToTry = [];
-		if (subdomainsMap[country]) {
-			domainsToTry.push(subdomainsMap[country]);
-			triedDomains.add(subdomainsMap[country]);
-		}
-
-		// Add the other domains, without repeating
-		for (const key in subdomainsMap) {
-			const dom = subdomainsMap[key];
-			if (!triedDomains.has(dom)) {
-				domainsToTry.push(dom);
-				triedDomains.add(dom);
+			// Create a list of domains to try
+			// Start with the requested country
+			const triedDomains = new Set();
+			const domainsToTry = [];
+			if (subdomainsMap[country]) {
+				domainsToTry.push(subdomainsMap[country]);
+				triedDomains.add(subdomainsMap[country]);
 			}
-		}
 
-		// Add SERVER if not in the list
-		if (SERVER && !triedDomains.has(SERVER)) {
-			domainsToTry.push(SERVER);
-		}
-
-		let found = false;
-		let lastError = null;
-		let foundDomain = null;
-		let foundProductInfo = null;
-
-		for (const domain of domainsToTry) {
-			// First, try {domain}/itm/{id}
-			let link = `${domain}/itm/${sanitizedId}`;
-			try {
-				let html = (await limit(() => axios.get(link)))?.data;
-				let $ = cheerio.load(html);
-				let product_info = extractProductInfo($, id, link);
-				if (product_info && product_info.length > 0) {
-					foundDomain = domain;
-					foundProductInfo = product_info;
-					break;
+			// Add the other domains, without repeating
+			for (const key in subdomainsMap) {
+				const dom = subdomainsMap[key];
+				if (!triedDomains.has(dom)) {
+					domainsToTry.push(dom);
+					triedDomains.add(dom);
 				}
-			} catch (err) {
-				lastError = err;
-				// If not found, try {domain}/p/{id}
+			}
+
+			// Add SERVER if not in the list
+			if (SERVER && !triedDomains.has(SERVER)) {
+				domainsToTry.push(SERVER);
+			}
+
+			let found = false;
+			let lastError = null;
+			let foundDomain = null;
+			let foundProductInfo = null;
+
+			for (const domain of domainsToTry) {
+				// First, try {domain}/itm/{id}
+				let link = `${domain}/itm/${sanitizedId}`;
 				try {
-					link = `${domain}/p/${sanitizedId}`;
-					const html = (await limit(() => axios.get(link)))?.data;
-					const $ = cheerio.load(html);
-					const product_info = extractProductInfo($, id, link);
+					let html = (await limit(() => axios.get(link)))?.data;
+					let $ = cheerio.load(html);
+					let product_info = extractProductInfo($, id, link);
 					if (product_info && product_info.length > 0) {
 						foundDomain = domain;
 						foundProductInfo = product_info;
 						break;
 					}
-				} catch (err2) {
-					lastError = err2;
-					// Keep trying in the next domains
+				} catch (err) {
+					lastError = err;
+					// If not found, try {domain}/p/{id}
+					try {
+						link = `${domain}/p/${sanitizedId}`;
+						const html = (await limit(() => axios.get(link)))?.data;
+						const $ = cheerio.load(html);
+						const product_info = extractProductInfo($, id, link);
+						if (product_info && product_info.length > 0) {
+							foundDomain = domain;
+							foundProductInfo = product_info;
+							break;
+						}
+					} catch (err2) {
+						lastError = err2;
+						// Keep trying in the next domains
+					}
 				}
 			}
-		}
 
-		if (foundProductInfo) {
-			const requestedDomain =
-				subdomainsMap[country] || subdomainsMap["us"] || SERVER;
+			if (foundProductInfo) {
+				const requestedDomain =
+					subdomainsMap[country] || subdomainsMap["us"] || SERVER;
 
-			// Check if the found domain is a US domain
-			const usDomains = [subdomainsMap["us"], subdomainsMap["usa"]];
-			const found_in_global_store = usDomains.includes(foundDomain);
+				// Check if the found domain is a US domain
+				const usDomains = [subdomainsMap["us"], subdomainsMap["usa"]];
+				const found_in_global_store = usDomains.includes(foundDomain);
 
-			let request_info = {
-				requested_domain: requestedDomain,
-				found_in_domain: foundDomain,
-				found_in_global_store: found_in_global_store,
-				found_in_requested_domain: foundDomain === requestedDomain,
-			};
+				let request_info = {
+					requested_domain: requestedDomain,
+					found_in_domain: foundDomain,
+					found_in_global_store: found_in_global_store,
+					found_in_requested_domain: foundDomain === requestedDomain,
+				};
 
-			if (foundDomain !== requestedDomain) {
-				request_info.message = `The product is probably no longer available on ${requestedDomain}, but is available on ${foundDomain}.`;
+				if (foundDomain !== requestedDomain) {
+					request_info.message = `The product is probably no longer available on ${requestedDomain}, but is available on ${foundDomain}.`;
+				}
+
+				foundProductInfo.push(request_info);
+
+				return res.json(foundProductInfo);
 			}
 
-			foundProductInfo.push(request_info);
-
-			return res.json(foundProductInfo);
+			// If you did not find it in any domain
+			return res.status(404).json({
+				error: "[404] Not found",
+				details: `The product ${id} was not found in any supported eBay subdomain.`,
+				lastError: lastError ? `${lastError}` : undefined,
+			});
+		} catch (err) {
+			const status =
+				err.message.includes("API_KEY") ||
+				err.message.includes("x-api-key")
+					? 412
+					: 500;
+			res.status(status).json({
+				error:
+					status === 412
+						? "[412] Precondition failed"
+						: "Unable to get product by id on server",
+				details: `${err.message}`,
+			});
 		}
-
-		// If you did not find it in any domain
-		return res.status(404).json({
-			error: "[404] Not found",
-			details: `The product ${id} was not found in any supported eBay subdomain.`,
-			lastError: lastError ? `${lastError}` : undefined,
-		});
 	}
 }

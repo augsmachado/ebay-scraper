@@ -9,20 +9,48 @@ import deals from "./routes/deals.routes.js";
 import seller from "./routes/seller.routes.js";
 
 // Define .env config
-dotenv.config();
+dotenv.config({
+	path: ".env",
+	override: true,
+	debug: false,
+	encoding: "utf-8",
+});
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Define node caching settings > default 15 seconds
+// Define node caching settings > default 20 seconds
 
-const MAX_CACHE_KEYS = 2000; // Maximum number of keys the cache can hold
+const MAX_CACHE_KEYS = 1000; // Maximum number of keys the cache can hold
 const cache = new NodeCache({ stdTTL: 20, maxKeys: MAX_CACHE_KEYS });
+// Utility to generate unique key based on URL and query
+function getCacheKey(req) {
+	return `${req.originalUrl}`;
+}
+
+// Optimized cache middleware
 const verifyCache = (req, res, next) => {
 	try {
-		const { id } = req.params;
-		if (cache.has(id)) {
-			return res.status(200).json(cache.get(id));
+		const key = getCacheKey(req);
+		if (cache.has(key)) {
+			return res.status(200).json(cache.get(key));
 		}
+		// Monkey patch res.json to cache only valid responses
+		const originalJson = res.json.bind(res);
+		res.json = (body) => {
+			// Only cache if it is a 200 response and is not empty
+			if (
+				res.statusCode === 200 &&
+				body &&
+				Object.keys(body).length > 0
+			) {
+				// Custom TTL per route
+				let ttl = 20;
+				if (req.baseUrl.startsWith("/deals")) ttl = 60;
+				if (req.baseUrl.startsWith("/products")) ttl = 120;
+				cache.set(key, body, ttl);
+			}
+			return originalJson(body);
+		};
 		return next();
 	} catch (err) {
 		throw new Error(err);
@@ -37,7 +65,7 @@ app.use("/products", verifyCache, products);
 app.use("/deals", verifyCache, deals);
 app.use("/seller", verifyCache, seller);
 
-app.use("*", (req, res) => {
+app.use(/(.*)/, (req, res) => {
 	res.status(400).json({ error: "Not route found" });
 });
 
