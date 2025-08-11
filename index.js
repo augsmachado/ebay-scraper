@@ -46,13 +46,13 @@ app.use(/(.*)/, (req, res) => {
 	res.status(400).json({ error: "Not route found" });
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
 	try {
 		console.log(`Server running on port ${PORT}`);
 		// Check Node.js memory limit (recommended to run with --max-old-space-size=1024)
 		// Optionally trigger GC only if memory usage exceeds a threshold
 		if (global.gc) {
-			const GC_HEAP_THRESHOLD = 0.9; // 90% of heap used
+			const GC_HEAP_THRESHOLD = 0.8; // 80% of heap used
 			try {
 				setInterval(() => {
 					const mem = process.memoryUsage();
