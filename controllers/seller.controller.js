@@ -18,7 +18,7 @@ export default class SellersController {
 
 			let domain = SERVER;
 
-			const link = `https://www.ebay.com/sch/i.html?_dkr=1&iconV2Request=true&_blrs=recall_filtering&_ssn=${seller_name}&store_name=${seller_name}&_oac=1&_pgn=${page_number}&rt=nc&_ipg=240`;
+			const link = `https://www.ebay.com/sch/i.html?_ssn=${seller_name}&store_name=${seller_name}&_oac=1&_pgn=${page_number}&rt=nc&_ipg=240`;
 			if (seller_name.length < MINIMUM_OF_LETTERS) {
 				return res.status(412).json({
 					error: "[412] Precondition failed",
@@ -29,68 +29,129 @@ export default class SellersController {
 			const response = await axios.get(link);
 			const html = response.data;
 			const $ = cheerio.load(html);
-			const products = $("li.s-item.s-item__pl-on-bottom");
+			const products = $("li.s-card.s-card--horizontal");
+			const ebay_products = [];
 
-			let ebay_products = [];
-			products.each((index, element) => {
-				const products_name = $(element)
-					.find("div.s-item__title")
-					.text()
-					.trim();
+			products.each((_, element) => {
+				const getText = (selector) =>
+					$(element).find(selector).text().trim();
+				const getAttr = (selector, attr) =>
+					$(element).find(selector).attr(attr);
 
+				// Product ID
+				const url = getAttr("a.su-link, a.image-treatment", "href");
+				let id;
+				if (url) {
+					const match = url.match(/\/itm\/(\d+)/);
+					id = match ? match[1] : undefined;
+				} else {
+					id =
+						$(element).attr("data-listingid") ||
+						$(element).attr("id");
+				}
+
+				// Product Name
+				const name =
+					getText(
+						"div.s-card__title > span.su-styled-text.primary.default"
+					) || product_name;
+
+				// Condition (first span in .s-card__subtitle)
 				const condition = $(element)
-					.find("div.s-item__subtitle > span.SECONDARY_INFO")
+					.find(
+						"div.s-card__subtitle > span.su-styled-text.secondary.default"
+					)
+					.first()
 					.text()
+					.replace("·", "")
 					.trim();
 
-				const price = $(element)
-					.find("span.s-item__price")
-					.text()
-					.trim();
-
-				const location = $(element)
-					.find("span.s-item__location.s-item__itemLocation")
-					.text()
-					.trim();
-
-				const logistics_cost = $(element)
-					.find("span.s-item__shipping.s-item__logisticsCost")
-					.text()
-					.trim();
-
-				const url = $(element).find("a.s-item__link").attr("href");
-
-				const thumbnail = $(element)
-					.find("div.s-item__image-wrapper > img")
-					.attr("src");
-
-				const sub = url.split("/");
-				const id = sub[sub.indexOf("itm") + 1].substring(
-					0,
-					sub[sub.indexOf("itm") + 1].indexOf("?")
+				// Price
+				const price = getText(
+					"span.su-styled-text.primary.bold.large-1.s-card__price"
 				);
+
+				// Discount (span com classe positive bold large ou badge)
+				const discount =
+					$(element)
+						.find(
+							"span.su-styled-text.positive.bold.large, span.s-card__badge"
+						)
+						.text()
+						.trim() || "uninformed";
+
+				// Product location (span secundário na subtitle ou badge de localização)
+				const product_location =
+					$(element)
+						.find(
+							"div.s-card__subtitle > span.su-styled-text.secondary.default"
+						)
+						.eq(1)
+						.text()
+						.trim() ||
+					$(element)
+						.find("span.s-card__badge--location")
+						.text()
+						.trim() ||
+					"uninformed";
+
+				// Logistics cost (procura por "delivery" ou "shipping" nas linhas secundárias)
+				let logistics_cost = "";
+				$(element)
+					.find(
+						"div.su-card-container__attributes__primary .s-card__attribute-row .su-styled-text.secondary.large"
+					)
+					.each((_, el) => {
+						const txt = $(el).text().trim();
+						if (
+							txt.toLowerCase().includes("delivery") ||
+							txt.toLowerCase().includes("shipping")
+						) {
+							logistics_cost = txt;
+						}
+					});
+				if (!logistics_cost) logistics_cost = "uninformed";
+
+				// Sales potential (procura por "watchers", "hot", "trending" etc)
+				let sales_potential = "";
+				$(element)
+					.find(
+						"div.su-card-container__attributes__primary .s-card__attribute-row .su-styled-text.primary.bold.large"
+					)
+					.each((_, el) => {
+						const txt = $(el).text().trim();
+						if (
+							txt.toLowerCase().includes("watcher") ||
+							txt.toLowerCase().includes("hot") ||
+							txt.toLowerCase().includes("trending")
+						) {
+							sales_potential = txt;
+						}
+					});
+				if (!sales_potential) sales_potential = "uninformed";
+
+				// Description (all subtitle-row text)
+				const description = getText("div.s-card__subtitle-row");
+
+				// Image
+				const thumbnail = getAttr("img.s-card__image", "src");
 
 				ebay_products.push({
 					product_id: id,
-					name:
-						products_name.length > 0
-							? products_name.toUpperCase()
-							: "uninformed",
-					condition: condition.toUpperCase(),
+					name: name,
+					condition: condition,
 					price: price,
-					product_location:
-						location.length > 0
-							? location.toUpperCase()
-							: "uninformed",
-					logistics_cost: logistics_cost.toUpperCase(),
+					discount: discount,
+					product_location: product_location,
+					logistics_cost: logistics_cost,
+					description: description,
+					sales_potential: sales_potential,
 					link: url,
 					thumbnail: thumbnail,
 				});
 			});
 
-			ebay_products.shift();
-			ebay_products.shift();
-
+			$.root().empty();
 			res.json(ebay_products);
 		} catch (err) {
 			const status =
