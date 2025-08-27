@@ -65,7 +65,7 @@ const subdomainsMap = {
 };
 
 function extractProductList($, product_name) {
-	const products = $("li.s-item.s-item__pl-on-bottom");
+	const products = $("li.s-card.s-card--horizontal");
 	const ebay_products = [];
 
 	products.each((_, element) => {
@@ -73,47 +73,150 @@ function extractProductList($, product_name) {
 		const getAttr = (selector, attr) =>
 			$(element).find(selector).attr(attr);
 
-		const url = getAttr("a.s-item__link", "href");
+		// Product ID
+		const url = getAttr("a.su-link, a.image-treatment", "href");
 		let id;
 		if (url) {
 			const match = url.match(/\/itm\/(\d+)/);
 			id = match ? match[1] : undefined;
+		} else {
+			id = $(element).attr("data-listingid") || $(element).attr("id");
 		}
+
+		// Product Name
+		const name =
+			getText(
+				"div.s-card__title > span.su-styled-text.primary.default"
+			) || product_name;
+
+		// Condition (first span in .s-card__subtitle)
+		const condition = $(element)
+			.find(
+				"div.s-card__subtitle > span.su-styled-text.secondary.default"
+			)
+			.first()
+			.text()
+			.replace("·", "")
+			.trim();
+
+		// Price
+		const price = getText(
+			"span.su-styled-text.primary.bold.large-1.s-card__price"
+		);
+
+		// Discount (span com classe positive bold large ou badge)
+		const discount =
+			$(element)
+				.find(
+					"span.su-styled-text.positive.bold.large, span.s-card__badge"
+				)
+				.text()
+				.trim() || "uninformed";
+
+		// Product location (span secundário na subtitle ou badge de localização)
+		const product_location =
+			$(element)
+				.find(
+					"div.s-card__subtitle > span.su-styled-text.secondary.default"
+				)
+				.eq(1)
+				.text()
+				.trim() ||
+			$(element).find("span.s-card__badge--location").text().trim() ||
+			"uninformed";
+
+		// Logistics cost (procura por "delivery" ou "shipping" nas linhas secundárias)
+		let logistics_cost = "";
+		$(element)
+			.find(
+				"div.su-card-container__attributes__primary .s-card__attribute-row .su-styled-text.secondary.large"
+			)
+			.each((_, el) => {
+				const txt = $(el).text().trim();
+				if (
+					txt.toLowerCase().includes("delivery") ||
+					txt.toLowerCase().includes("shipping")
+				) {
+					logistics_cost = txt;
+				}
+			});
+		if (!logistics_cost) logistics_cost = "uninformed";
+
+		// Sales potential (procura por "watchers", "hot", "trending" etc)
+		let sales_potential = "";
+		$(element)
+			.find(
+				"div.su-card-container__attributes__primary .s-card__attribute-row .su-styled-text.primary.bold.large"
+			)
+			.each((_, el) => {
+				const txt = $(el).text().trim();
+				if (
+					txt.toLowerCase().includes("watcher") ||
+					txt.toLowerCase().includes("hot") ||
+					txt.toLowerCase().includes("trending")
+				) {
+					sales_potential = txt;
+				}
+			});
+		if (!sales_potential) sales_potential = "uninformed";
+
+		// Description (all subtitle-row text)
+		const description = getText("div.s-card__subtitle-row");
+
+		// Seller name and feedback (from attributes secondary)
+		const seller_name = $(element)
+			.find(
+				"div.su-card-container__attributes__secondary .s-card__attribute-row .su-styled-text.primary.large"
+			)
+			.first()
+			.text()
+			.trim();
+		const seller_feedback = $(element)
+			.find(
+				"div.su-card-container__attributes__secondary .s-card__attribute-row .su-styled-text.primary.large"
+			)
+			.eq(1)
+			.text()
+			.trim();
+
+		// Watchers (optional)
+		const watchers = $(element)
+			.find(
+				"div.su-card-container__attributes__primary .s-card__attribute-row .su-styled-text.primary.bold.large"
+			)
+			.text()
+			.trim();
+
+		// Delivery info (optional)
+		const delivery = $(element)
+			.find(
+				"div.su-card-container__attributes__primary .s-card__attribute-row .su-styled-text.secondary.large"
+			)
+			.first()
+			.text()
+			.trim();
+
+		// Image
+		const thumbnail = getAttr("img.s-card__image", "src");
 
 		ebay_products.push({
 			product_id: id,
-			name: (getText("div.s-item__title") || product_name).toUpperCase(),
-			condition: getText(
-				"div.s-item__subtitle > span.SECONDARY_INFO"
-			).toUpperCase(),
-			price: getText("span.s-item__price").toUpperCase(),
-			discount: (
-				getText("span.s-item__discount.s-item__discount > span.BOLD") ||
-				"uninformed"
-			).toUpperCase(),
-			product_location: (
-				getText("span.s-item__location.s-item__itemLocation") ||
-				getText(
-					"span.s-item__location.s-item__itemLocation > span.ITALIC"
-				) ||
-				"uninformed"
-			).toUpperCase(),
-			logistics_cost: getText(
-				"span.s-item__shipping.s-item__logisticsCost"
-			).toUpperCase(),
-			description: getText("div.s-item__subtitle").toUpperCase(),
-			sales_potential:
-				getText(
-					"div.s-item__detail.s-item__detail--primary > span.s-item__hotness.s-item__itemHotness > span.BOLD"
-				) || "uninformed",
+			name: name,
+			condition: condition,
+			price: price,
+			discount: discount,
+			product_location: product_location,
+			logistics_cost: logistics_cost,
+			description: description,
+			sales_potential: sales_potential,
+			seller_name: seller_name,
+			seller_feedback: seller_feedback,
+			watchers: watchers,
+			delivery: delivery,
 			link: url,
-			reviews: getAttr("div.s-item__reviews > a", "href"),
-			thumbnail: getAttr("div.s-item__image-wrapper > img", "src"),
+			thumbnail: thumbnail,
 		});
 	});
-
-	// Remove first two elements if they are not products (legacy logic)
-	ebay_products.splice(0, 2);
 
 	$.root().empty();
 	return ebay_products;
@@ -321,8 +424,7 @@ export default class ProductsController {
 			validateApiKey(req.headers["x-api-key"]);
 
 			const country = normalizeCountryQuery(req.query.country);
-			const domain =
-				subdomainsMap[country] || subdomainsMap["us"] || SERVER;
+			const domain = subdomainsMap["usa"]; //subdomainsMap[country] || subdomainsMap["us"] || SERVER;
 			const buy_now = false || req.query.buy_now;
 
 			let { product_name } = req.query;
@@ -389,7 +491,7 @@ export default class ProductsController {
 			const sanitizedId = id.replace(/[^a-zA-Z0-9]/g, "");
 			const country = normalizeCountryQuery(req.query.country);
 			const domain =
-				subdomainsMap[country] || subdomainsMap["us"] || SERVER;
+				subdomainsMap["usa"] || subdomainsMap[country] || SERVER;
 
 			// Create a list of domains to try
 			// Start with the requested country
@@ -453,7 +555,7 @@ export default class ProductsController {
 
 			if (foundProductInfo) {
 				const requestedDomain =
-					subdomainsMap[country] || subdomainsMap["us"] || SERVER;
+					subdomainsMap[country] || subdomainsMap["usa"] || SERVER;
 
 				// Check if the found domain is a US domain
 				const usDomains = [subdomainsMap["us"], subdomainsMap["usa"]];
