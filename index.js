@@ -19,8 +19,8 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Define node caching settings > default 20 seconds
-const MAX_CACHE_KEYS = 1000; // Maximum number of keys the cache can hold
-const cache = new NodeCache({ stdTTL: 20, maxKeys: MAX_CACHE_KEYS });
+const MAX_CACHE_KEYS = 2000; // Maximum number of keys the cache can hold
+const cache = new NodeCache({ stdTTL: 10, maxKeys: MAX_CACHE_KEYS }); // Lower TTL to free up space faster
 
 // Utility to generate unique key based on URL and query
 function getCacheKey(req) {
@@ -64,16 +64,22 @@ const verifyCache = (req, res, next) => {
 				Object.keys(body).length > 0
 			) {
 				// Custom TTL per route
-				let ttl = 20;
-				if (req.baseUrl.startsWith("/deals")) ttl = 60;
-				if (req.baseUrl.startsWith("/products")) ttl = 120;
-				cache.set(key, body, ttl);
+				let ttl = 10;
+				if (req.baseUrl.startsWith("/seller")) ttl = 30;
+				if (req.baseUrl.startsWith("/products")) ttl = 30;
+				try {
+					cache.set(key, body, ttl);
+				} catch (e) {
+					// Doesn't throw an error, just doesn't save it to the cache
+					console.warn("Cache error:", e.message);
+				}
 			}
 			return originalJson(body);
 		};
 		return next();
 	} catch (err) {
-		throw new Error(err);
+		// Never throws cache error to end user
+		return next();
 	}
 };
 
