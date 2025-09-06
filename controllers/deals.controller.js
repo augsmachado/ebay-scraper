@@ -13,8 +13,19 @@ export default class DealsController {
 		try {
 			validateApiKey(req.headers["x-api-key"]);
 
+			const controller = new AbortController();
+			req.on("close", () => controller.abort());
+
 			const link = `https://www.ebay.com/globaldeals`;
-			const response = await axios.get(link);
+			let response;
+			try {
+				response = await axios.get(link, { signal: controller.signal });
+			} catch (err) {
+				if (err.name === "AbortError") {
+					return; // Request was aborted due to timeout or client disconnect
+				}
+				throw err;
+			}
 			const html = response.data;
 			const $ = cheerio.load(html);
 			const deal = $("div.col");
@@ -110,8 +121,19 @@ export default class DealsController {
 		try {
 			validateApiKey(req.headers["x-api-key"]);
 
+			const controller = new AbortController();
+			req.on("close", () => controller.abort());
+
 			const link = `https://www.ebay.com/globaldeals/tech`;
-			const response = await axios.get(link);
+			let response;
+			try {
+				response = await axios.get(link, { signal: controller.signal });
+			} catch (err) {
+				if (err.name === "AbortError") {
+					return;
+				}
+				throw err;
+			}
 			const html = response.data;
 			const $ = cheerio.load(html);
 			const deal = $("div.col");
@@ -207,8 +229,19 @@ export default class DealsController {
 		try {
 			validateApiKey(req.headers["x-api-key"]);
 
+			const controller = new AbortController();
+			req.on("close", () => controller.abort());
+
 			const link = `https://www.ebay.com/globaldeals/fashion`;
-			const response = await axios.get(link);
+			let response;
+			try {
+				response = await axios.get(link, { signal: controller.signal });
+			} catch (err) {
+				if (err.name === "AbortError") {
+					return;
+				}
+				throw err;
+			}
 			const html = response.data;
 			const $ = cheerio.load(html);
 			const deal = $("div.col");
@@ -304,8 +337,19 @@ export default class DealsController {
 		try {
 			validateApiKey(req.headers["x-api-key"]);
 
+			const controller = new AbortController();
+			req.on("close", () => controller.abort());
+
 			const link = `https://www.ebay.com/globaldeals/home`;
-			const response = await axios.get(link);
+			let response;
+			try {
+				response = await axios.get(link, { signal: controller.signal });
+			} catch (err) {
+				if (err.name === "AbortError") {
+					return;
+				}
+				throw err;
+			}
 			const html = response.data;
 			const $ = cheerio.load(html);
 			const deal = $("div.col");

@@ -424,7 +424,7 @@ export default class ProductsController {
 			validateApiKey(req.headers["x-api-key"]);
 
 			const country = normalizeCountryQuery(req.query.country);
-			const domain = subdomainsMap["usa"]; //subdomainsMap[country] || subdomainsMap["us"] || SERVER;
+			const domain = subdomainsMap["usa"];
 			const buy_now = false || req.query.buy_now;
 
 			let { product_name } = req.query;
@@ -445,7 +445,10 @@ export default class ProductsController {
 				typeof product_name === "string" &&
 				product_name.length >= MINIMUM_OF_LETTERS
 			) {
-				axios(link)
+				const controller = new AbortController();
+				req.on("close", () => controller.abort());
+				axios
+					.get(link, { signal: controller.signal })
 					.then((response) => {
 						const html = response.data;
 						const $ = cheerio.load(html);
@@ -456,6 +459,9 @@ export default class ProductsController {
 						res.json(ebay_products);
 					})
 					.catch((err) => {
+						if (err.name === "AbortError") {
+							return; // Request was aborted due to timeout or client disconnect
+						}
 						res.json({
 							error: `Unable to search ${product_name} on server`,
 							details: `${err}`,
@@ -521,11 +527,18 @@ export default class ProductsController {
 			let foundDomain = null;
 			let foundProductInfo = null;
 
+			const controller = new AbortController();
+			req.on("close", () => controller.abort());
+
 			for (const domain of domainsToTry) {
 				// First, try {domain}/itm/{id}
 				let link = `${domain}/itm/${sanitizedId}`;
 				try {
-					let html = (await limit(() => axios.get(link)))?.data;
+					let html = (
+						await limit(() =>
+							axios.get(link, { signal: controller.signal })
+						)
+					)?.data;
 					let $ = cheerio.load(html);
 					let product_info = extractProductInfo($, id, link);
 					if (product_info && product_info.length > 0) {
@@ -534,11 +547,18 @@ export default class ProductsController {
 						break;
 					}
 				} catch (err) {
+					if (err.name === "AbortError") {
+						return; // Request was aborted due to timeout or client disconnect
+					}
 					lastError = err;
 					// If not found, try {domain}/p/{id}
 					try {
 						link = `${domain}/p/${sanitizedId}`;
-						const html = (await limit(() => axios.get(link)))?.data;
+						const html = (
+							await limit(() =>
+								axios.get(link, { signal: controller.signal })
+							)
+						)?.data;
 						const $ = cheerio.load(html);
 						const product_info = extractProductInfo($, id, link);
 						if (product_info && product_info.length > 0) {
@@ -547,6 +567,9 @@ export default class ProductsController {
 							break;
 						}
 					} catch (err2) {
+						if (err2.name === "AbortError") {
+							return;
+						}
 						lastError = err2;
 						// Keep trying in the next domains
 					}

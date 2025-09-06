@@ -26,13 +26,25 @@ export default class SellersController {
 				});
 			}
 
-			const response = await axios.get(link);
+			const controller = new AbortController();
+			req.on("close", () => controller.abort());
+
+			let response;
+			try {
+				response = await axios.get(link, { signal: controller.signal });
+			} catch (err) {
+				if (err.name === "AbortError") {
+					return; // Request was aborted due to timeout or client disconnect
+				}
+				throw err;
+			}
+
 			const html = response.data;
 			const $ = cheerio.load(html);
 			const products = $("li.s-card.s-card--horizontal");
 			const ebay_products = [];
 
-			products.each((_, element) => {
+			products.each((index, element) => {
 				const getText = (selector) =>
 					$(element).find(selector).text().trim();
 				const getAttr = (selector, attr) =>
