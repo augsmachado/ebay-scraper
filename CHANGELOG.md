@@ -14,6 +14,7 @@
 
 ### Added
 
+-   Rate limiting middleware to restrict each IP to 30 requests per second, protecting the API from abuse and accidental overload.
 -   Timeout middleware with AbortController support for all controllers that make HTTP requests, ensuring requests are aborted if the client disconnects or a timeout occurs.
 -   Security improvements: limited JSON body size to 1MB.
 -   Enhanced product list extraction logic to robustly capture `discount`, `product_location`, `logistics_cost`, and `sales_potential` fields based on the real eBay HTML structure.
@@ -27,6 +28,7 @@
 
 ### Changed
 
+-   Updated the rate limit configuration from 100 requests per minute to 30 requests per second for more granular and effective traffic control.
 -   Refactored all controllers to use AbortController for axios requests, improving resource management and reliability.
 -   Updated extractProductList to use more accurate and flexible selectors for all key product fields.
 -   Improved error handling and response consistency across all endpoints.
