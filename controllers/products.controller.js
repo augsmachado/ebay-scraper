@@ -101,7 +101,6 @@ function extractProductList($, product_name) {
 			"uninformed";
 
 		// Discount (ex: 72% off)
-		// Discount (ex: 72% off)
 		let discount = "uninformed";
 		$(element)
 			.find(
