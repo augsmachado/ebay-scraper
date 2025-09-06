@@ -10,6 +10,31 @@
 
 ### Removed
 
+## [Released on September 5, 2025]
+
+### Added
+
+-   Timeout middleware with AbortController support for all controllers that make HTTP requests, ensuring requests are aborted if the client disconnects or a timeout occurs.
+-   Security improvements: limited JSON body size to 1MB.
+-   Enhanced product list extraction logic to robustly capture `discount`, `product_location`, `logistics_cost`, and `sales_potential` fields based on the real eBay HTML structure.
+-   More robust selectors and heuristics for extracting all relevant product fields from eBay search results.
+
+### Fixed
+
+-   Fixed issue where discount, product_location, logistics_cost, and sales_potential fields were returning "uninformed" due to incorrect selectors.
+-   Fixed error responses to never leak API_KEY or sensitive information.
+-   Fixed potential memory leaks by ensuring Cheerio DOMs are always emptied after parsing.
+
+### Changed
+
+-   Refactored all controllers to use AbortController for axios requests, improving resource management and reliability.
+-   Updated extractProductList to use more accurate and flexible selectors for all key product fields.
+-   Improved error handling and response consistency across all endpoints.
+
+### Removed
+
+-   Removed legacy or redundant selectors and logic from product extraction functions.
+
 ## [Released on August 10, 2025]
 
 ### Added

@@ -24,9 +24,12 @@ export default class StatusController {
 
 	static async getStatusServer(req, res) {
 		const domain = process.env.SERVER_BASE_URL;
+		const controller = new AbortController();
+		req.on("close", () => controller.abort());
 		try {
 			const response = await axios.get(
-				`${domain}/b/Electronics/bn_7000259124`
+				`${domain}/b/Electronics/bn_7000259124`,
+				{ signal: controller.signal }
 			);
 			let resp = {
 				msg: "Server status 🚀",
@@ -40,6 +43,12 @@ export default class StatusController {
 			};
 			res.json(resp);
 		} catch (err) {
+			if (err.name === "AbortError") {
+				console.warn(
+					`Aborted request detected: ${req.method} ${req.originalUrl}`
+				);
+				return; // Request was aborted due to timeout or client disconnect
+			}
 			res.status(503).json({
 				error: "Unable to request server status",
 				details: `${err}`,

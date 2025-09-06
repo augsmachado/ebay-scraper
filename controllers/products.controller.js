@@ -90,75 +90,64 @@ function extractProductList($, product_name) {
 			) || product_name;
 
 		// Condition (first span in .s-card__subtitle)
-		const condition = $(element)
-			.find(
+		const condition =
+			getText(
 				"div.s-card__subtitle > span.su-styled-text.secondary.default"
-			)
-			.first()
-			.text()
-			.replace("·", "")
-			.trim();
+			) || "uninformed";
 
 		// Price
-		const price = getText(
-			"span.su-styled-text.primary.bold.large-1.s-card__price"
-		);
-
-		// Discount (span com classe positive bold large ou badge)
-		const discount =
-			$(element)
-				.find(
-					"span.su-styled-text.positive.bold.large, span.s-card__badge"
-				)
-				.text()
-				.trim() || "uninformed";
-
-		// Product location (span secundário na subtitle ou badge de localização)
-		const product_location =
-			$(element)
-				.find(
-					"div.s-card__subtitle > span.su-styled-text.secondary.default"
-				)
-				.eq(1)
-				.text()
-				.trim() ||
-			$(element).find("span.s-card__badge--location").text().trim() ||
+		const price =
+			getText("span.su-styled-text.primary.bold.large-1.s-card__price") ||
 			"uninformed";
 
-		// Logistics cost (procura por "delivery" ou "shipping" nas linhas secundárias)
-		let logistics_cost = "";
+		// Discount (ex: 72% off)
+		let discount = "uninformed";
 		$(element)
 			.find(
-				"div.su-card-container__attributes__primary .s-card__attribute-row .su-styled-text.secondary.large"
+				"span.su-styled-text.secondary.bold.large, span.su-styled-text.positive.bold.large"
 			)
 			.each((_, el) => {
 				const txt = $(el).text().trim();
-				if (
-					txt.toLowerCase().includes("delivery") ||
-					txt.toLowerCase().includes("shipping")
-				) {
+				if (/%\s*off/i.test(txt)) {
+					discount = txt;
+					return false; // break loop
+				}
+			});
+
+		// Product location (ex: from New Stanton, PA)
+		let product_location = "uninformed";
+		$(element)
+			.find("span.su-styled-text.secondary.large")
+			.each((_, el) => {
+				const txt = $(el).text().trim();
+				if (/^from /i.test(txt)) {
+					product_location = txt.replace(/^from /i, "");
+				}
+			});
+
+		// Logistics cost (procura por "delivery" ou "shipping" nas linhas secundárias)
+		// (ex: +R$ 21.51 shipping)
+		let logistics_cost = "uninformed";
+		$(element)
+			.find("span.su-styled-text.secondary.large")
+			.each((_, el) => {
+				const txt = $(el).text().trim();
+				if (/shipping|delivery/i.test(txt) && /^[+]/.test(txt)) {
 					logistics_cost = txt;
 				}
 			});
-		if (!logistics_cost) logistics_cost = "uninformed";
 
 		// Sales potential (procura por "watchers", "hot", "trending" etc)
-		let sales_potential = "";
+		// Sales potential (ex: 70 sold)
+		let sales_potential = "uninformed";
 		$(element)
-			.find(
-				"div.su-card-container__attributes__primary .s-card__attribute-row .su-styled-text.primary.bold.large"
-			)
+			.find("span.su-styled-text.primary.bold.large")
 			.each((_, el) => {
 				const txt = $(el).text().trim();
-				if (
-					txt.toLowerCase().includes("watcher") ||
-					txt.toLowerCase().includes("hot") ||
-					txt.toLowerCase().includes("trending")
-				) {
+				if (/sold|watcher|hot|trending/i.test(txt)) {
 					sales_potential = txt;
 				}
 			});
-		if (!sales_potential) sales_potential = "uninformed";
 
 		// Description (all subtitle-row text)
 		const description = getText("div.s-card__subtitle-row");
@@ -197,7 +186,8 @@ function extractProductList($, product_name) {
 			.trim();
 
 		// Image
-		const thumbnail = getAttr("img.s-card__image", "src");
+		const thumbnail =
+			$(element).find("img.s-card__image").attr("src") || "";
 
 		ebay_products.push({
 			product_id: id,
@@ -424,7 +414,7 @@ export default class ProductsController {
 			validateApiKey(req.headers["x-api-key"]);
 
 			const country = normalizeCountryQuery(req.query.country);
-			const domain = subdomainsMap["usa"]; //subdomainsMap[country] || subdomainsMap["us"] || SERVER;
+			const domain = subdomainsMap["usa"];
 			const buy_now = false || req.query.buy_now;
 
 			let { product_name } = req.query;
@@ -445,7 +435,15 @@ export default class ProductsController {
 				typeof product_name === "string" &&
 				product_name.length >= MINIMUM_OF_LETTERS
 			) {
-				axios(link)
+				const controller = new AbortController();
+				req.on("close", () => {
+					console.warn(
+						`Request aborted by client: ${req.method} ${req.originalUrl}`
+					);
+					controller.abort();
+				});
+				axios
+					.get(link, { signal: controller.signal })
 					.then((response) => {
 						const html = response.data;
 						const $ = cheerio.load(html);
@@ -456,6 +454,12 @@ export default class ProductsController {
 						res.json(ebay_products);
 					})
 					.catch((err) => {
+						if (err.name === "AbortError") {
+							console.warn(
+								`Aborted request detected: ${req.method} ${req.originalUrl}`
+							);
+							return; // Request was aborted due to timeout or client disconnect
+						}
 						res.json({
 							error: `Unable to search ${product_name} on server`,
 							details: `${err}`,
@@ -521,11 +525,23 @@ export default class ProductsController {
 			let foundDomain = null;
 			let foundProductInfo = null;
 
+			const controller = new AbortController();
+			req.on("close", () => {
+				console.warn(
+					`Request aborted by client: ${req.method} ${req.originalUrl}`
+				);
+				controller.abort();
+			});
+
 			for (const domain of domainsToTry) {
 				// First, try {domain}/itm/{id}
 				let link = `${domain}/itm/${sanitizedId}`;
 				try {
-					let html = (await limit(() => axios.get(link)))?.data;
+					let html = (
+						await limit(() =>
+							axios.get(link, { signal: controller.signal })
+						)
+					)?.data;
 					let $ = cheerio.load(html);
 					let product_info = extractProductInfo($, id, link);
 					if (product_info && product_info.length > 0) {
@@ -534,11 +550,21 @@ export default class ProductsController {
 						break;
 					}
 				} catch (err) {
+					if (err.name === "AbortError") {
+						console.warn(
+							`Aborted request detected: ${req.method} ${req.originalUrl}`
+						);
+						return; // Request was aborted due to timeout or client disconnect
+					}
 					lastError = err;
 					// If not found, try {domain}/p/{id}
 					try {
 						link = `${domain}/p/${sanitizedId}`;
-						const html = (await limit(() => axios.get(link)))?.data;
+						const html = (
+							await limit(() =>
+								axios.get(link, { signal: controller.signal })
+							)
+						)?.data;
 						const $ = cheerio.load(html);
 						const product_info = extractProductInfo($, id, link);
 						if (product_info && product_info.length > 0) {
@@ -547,6 +573,9 @@ export default class ProductsController {
 							break;
 						}
 					} catch (err2) {
+						if (err2.name === "AbortError") {
+							return;
+						}
 						lastError = err2;
 						// Keep trying in the next domains
 					}

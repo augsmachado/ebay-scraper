@@ -19,12 +19,32 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Define node caching settings > default 20 seconds
-
 const MAX_CACHE_KEYS = 1000; // Maximum number of keys the cache can hold
 const cache = new NodeCache({ stdTTL: 20, maxKeys: MAX_CACHE_KEYS });
+
 // Utility to generate unique key based on URL and query
 function getCacheKey(req) {
 	return `${req.originalUrl}`;
+}
+
+// Timeout middleware: abort request if it takes longer than 15s
+function timeoutMiddleware(req, res, next) {
+	const timeoutMs = 15000; // 15s
+	const timer = setTimeout(() => {
+		if (!res.headersSent) {
+			res.status(503).json({
+				error: "Request timeout",
+				details: "The request took longer than 15 seconds to complete.",
+			});
+		}
+		// Destroys the connection to prevent further processing
+		res.destroy && res.destroy();
+	}, timeoutMs);
+
+	// Clear the timer if response finishes before timeout
+	res.on("finish", () => clearTimeout(timer));
+	res.on("close", () => clearTimeout(timer));
+	next();
 }
 
 // Optimized cache middleware
@@ -58,6 +78,7 @@ const verifyCache = (req, res, next) => {
 };
 
 app.use(express.json());
+app.use(timeoutMiddleware);
 
 app.use("/", status);
 app.use("/status", status);
