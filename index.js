@@ -1,5 +1,6 @@
 import express from "express";
 import dotenv from "dotenv";
+import rateLimit from "express-rate-limit";
 
 import NodeCache from "node-cache";
 
@@ -18,9 +19,9 @@ dotenv.config({
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Define node caching settings > default 20 seconds
-const MAX_CACHE_KEYS = 1000; // Maximum number of keys the cache can hold
-const cache = new NodeCache({ stdTTL: 20, maxKeys: MAX_CACHE_KEYS });
+// Define node caching settings > default 10 seconds
+const MAX_CACHE_KEYS = 2000; // Maximum number of keys the cache can hold
+const cache = new NodeCache({ stdTTL: 10, maxKeys: MAX_CACHE_KEYS }); // Lower TTL to free up space faster
 
 // Utility to generate unique key based on URL and query
 function getCacheKey(req) {
@@ -64,21 +65,42 @@ const verifyCache = (req, res, next) => {
 				Object.keys(body).length > 0
 			) {
 				// Custom TTL per route
-				let ttl = 20;
-				if (req.baseUrl.startsWith("/deals")) ttl = 60;
-				if (req.baseUrl.startsWith("/products")) ttl = 120;
-				cache.set(key, body, ttl);
+				let ttl = 10;
+				if (req.baseUrl.startsWith("/seller")) ttl = 30;
+				if (req.baseUrl.startsWith("/products")) ttl = 30;
+				try {
+					cache.set(key, body, ttl);
+				} catch (e) {
+					// Doesn't throw an error, just doesn't save it to the cache
+					console.warn("Cache error:", e.message);
+				}
 			}
 			return originalJson(body);
 		};
 		return next();
 	} catch (err) {
-		throw new Error(err);
+		// Never throws cache error to end user
+		return next();
 	}
 };
 
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.use(timeoutMiddleware);
+
+// Rate limiting middleware (30 requests per IP per second)
+app.use(
+	rateLimit({
+		windowMs: 1000, // 1 second
+		max: 30, // limit each IP to 30 requests per windowMs
+		standardHeaders: true,
+		legacyHeaders: false,
+		message: {
+			error: "Too many requests",
+			details:
+				"You have exceeded the rate limit. Please try again later.",
+		},
+	})
+);
 
 app.use("/", status);
 app.use("/status", status);
@@ -86,8 +108,18 @@ app.use("/products", verifyCache, products);
 app.use("/deals", verifyCache, deals);
 app.use("/seller", verifyCache, seller);
 
+// Global error handler for unhandled errors
+app.use((err, req, res, next) => {
+	console.error("Unhandled error:", err);
+	res.status(500).json({
+		error: "Internal server error",
+		details: "An unexpected error occurred. Please try again later.",
+	});
+});
+
+// 404 handler
 app.use(/(.*)/, (req, res) => {
-	res.status(400).json({ error: "Not route found" });
+	res.status(404).json({ error: "Route not found" });
 });
 
 app.listen(PORT, "0.0.0.0", () => {
