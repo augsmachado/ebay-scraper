@@ -436,7 +436,12 @@ export default class ProductsController {
 				product_name.length >= MINIMUM_OF_LETTERS
 			) {
 				const controller = new AbortController();
-				req.on("close", () => controller.abort());
+				req.on("close", () => {
+					console.warn(
+						`Request aborted by client: ${req.method} ${req.originalUrl}`
+					);
+					controller.abort();
+				});
 				axios
 					.get(link, { signal: controller.signal })
 					.then((response) => {
@@ -450,6 +455,9 @@ export default class ProductsController {
 					})
 					.catch((err) => {
 						if (err.name === "AbortError") {
+							console.warn(
+								`Aborted request detected: ${req.method} ${req.originalUrl}`
+							);
 							return; // Request was aborted due to timeout or client disconnect
 						}
 						res.json({
@@ -518,7 +526,12 @@ export default class ProductsController {
 			let foundProductInfo = null;
 
 			const controller = new AbortController();
-			req.on("close", () => controller.abort());
+			req.on("close", () => {
+				console.warn(
+					`Request aborted by client: ${req.method} ${req.originalUrl}`
+				);
+				controller.abort();
+			});
 
 			for (const domain of domainsToTry) {
 				// First, try {domain}/itm/{id}
@@ -538,6 +551,9 @@ export default class ProductsController {
 					}
 				} catch (err) {
 					if (err.name === "AbortError") {
+						console.warn(
+							`Aborted request detected: ${req.method} ${req.originalUrl}`
+						);
 						return; // Request was aborted due to timeout or client disconnect
 					}
 					lastError = err;

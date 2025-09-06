@@ -44,6 +44,9 @@ export default class StatusController {
 			res.json(resp);
 		} catch (err) {
 			if (err.name === "AbortError") {
+				console.warn(
+					`Aborted request detected: ${req.method} ${req.originalUrl}`
+				);
 				return; // Request was aborted due to timeout or client disconnect
 			}
 			res.status(503).json({

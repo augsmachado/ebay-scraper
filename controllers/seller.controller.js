@@ -27,13 +27,21 @@ export default class SellersController {
 			}
 
 			const controller = new AbortController();
-			req.on("close", () => controller.abort());
+			req.on("close", () => {
+				console.warn(
+					`Request aborted by client: ${req.method} ${req.originalUrl}`
+				);
+				controller.abort();
+			});
 
 			let response;
 			try {
 				response = await axios.get(link, { signal: controller.signal });
 			} catch (err) {
 				if (err.name === "AbortError") {
+					console.warn(
+						`Aborted request detected: ${req.method} ${req.originalUrl}`
+					);
 					return; // Request was aborted due to timeout or client disconnect
 				}
 				throw err;
