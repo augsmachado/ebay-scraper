@@ -13,7 +13,7 @@
 	"author": "Augusto Machado",
 	"license": "CC0 1.0 Universal",
 	"dependencies": {
-		"axios": "^1.11.0",
+		"axios": "^1.12.1",
 		"axios-retry": "^4.5.0",
 		"cheerio": "^1.1.2",
 		"dotenv": "^17.2.2",
