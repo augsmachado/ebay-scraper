@@ -66,8 +66,8 @@ const verifyCache = (req, res, next) => {
 			) {
 				// Custom TTL per route
 				let ttl = 10;
-				if (req.baseUrl.startsWith("/seller")) ttl = 30;
-				if (req.baseUrl.startsWith("/products")) ttl = 30;
+				if (req.baseUrl.startsWith("/seller")) ttl = 60;
+				if (req.baseUrl.startsWith("/products")) ttl = 10;
 				try {
 					cache.set(key, body, ttl);
 				} catch (e) {

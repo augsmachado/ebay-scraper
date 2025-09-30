@@ -64,8 +64,160 @@ const subdomainsMap = {
 	uk: "https://www.ebay.co.uk",
 };
 
-function extractProductList($, product_name) {
-	const products = $("li.s-card.s-card--horizontal");
+function extractProductListHorizontal($, product_name) {
+	const products = $(
+		"li.s-card.s-card--horizontal.s-card--dark-solt-links-blue"
+	);
+	const ebay_products = [];
+
+	products.each((_, element) => {
+		const getText = (selector) => $(element).find(selector).text().trim();
+		const getAttr = (selector, attr) =>
+			$(element).find(selector).attr(attr);
+
+		// Product ID
+		const url = getAttr("a.su-link, a.image-treatment", "href");
+		let id;
+		if (url) {
+			const match = url.match(/\/itm\/(\d+)/);
+			id = match ? match[1] : undefined;
+		} else {
+			id = $(element).attr("data-listingid") || $(element).attr("id");
+		}
+
+		// Product Name
+		const name =
+			getText(
+				"div.s-card__title > span.su-styled-text.primary.default"
+			) || product_name;
+
+		// Condition (first span in .s-card__subtitle)
+		const condition =
+			getText(
+				"div.s-card__subtitle > span.su-styled-text.secondary.default"
+			) || "uninformed";
+
+		// Price
+		const price =
+			getText("span.su-styled-text.primary.bold.large-1.s-card__price") ||
+			"uninformed";
+
+		// Discount (ex: 72% off)
+		let discount = "uninformed";
+		$(element)
+			.find(
+				"span.su-styled-text.secondary.bold.large, span.su-styled-text.positive.bold.large"
+			)
+			.each((_, el) => {
+				const txt = $(el).text().trim();
+				if (/%\s*off/i.test(txt)) {
+					discount = txt;
+					return false; // break loop
+				}
+			});
+
+		// Product location (ex: from New Stanton, PA)
+		let product_location = "uninformed";
+		$(element)
+			.find("span.su-styled-text.secondary.large")
+			.each((_, el) => {
+				const txt = $(el).text().trim();
+				if (/^from /i.test(txt)) {
+					product_location = txt.replace(/^from /i, "");
+				}
+			});
+
+		// Logistics cost (procura por "delivery" ou "shipping" nas linhas secundárias)
+		// (ex: +R$ 21.51 shipping)
+		let logistics_cost = "uninformed";
+		$(element)
+			.find("span.su-styled-text.secondary.large")
+			.each((_, el) => {
+				const txt = $(el).text().trim();
+				if (/shipping|delivery/i.test(txt) && /^[+]/.test(txt)) {
+					logistics_cost = txt;
+				}
+			});
+
+		// Sales potential (procura por "watchers", "hot", "trending" etc)
+		// Sales potential (ex: 70 sold)
+		let sales_potential = "uninformed";
+		$(element)
+			.find("span.su-styled-text.primary.bold.large")
+			.each((_, el) => {
+				const txt = $(el).text().trim();
+				if (/sold|watcher|hot|trending/i.test(txt)) {
+					sales_potential = txt;
+				}
+			});
+
+		// Description (all subtitle-row text)
+		const description = getText("div.s-card__subtitle-row");
+
+		// Seller name and feedback (from attributes secondary)
+		const seller_name = $(element)
+			.find(
+				"div.su-card-container__attributes__secondary .s-card__attribute-row .su-styled-text.primary.large"
+			)
+			.first()
+			.text()
+			.trim();
+		const seller_feedback = $(element)
+			.find(
+				"div.su-card-container__attributes__secondary .s-card__attribute-row .su-styled-text.primary.large"
+			)
+			.eq(1)
+			.text()
+			.trim();
+
+		// Watchers (optional)
+		const watchers = $(element)
+			.find(
+				"div.su-card-container__attributes__primary .s-card__attribute-row .su-styled-text.primary.bold.large"
+			)
+			.text()
+			.trim();
+
+		// Delivery info (optional)
+		const delivery = $(element)
+			.find(
+				"div.su-card-container__attributes__primary .s-card__attribute-row .su-styled-text.secondary.large"
+			)
+			.first()
+			.text()
+			.trim();
+
+		// Image
+		const thumbnail =
+			$(element).find("img.s-card__image").attr("src") || "";
+
+		ebay_products.push({
+			product_id: id,
+			name: name,
+			condition: condition,
+			price: price,
+			discount: discount,
+			product_location: product_location,
+			logistics_cost: logistics_cost,
+			description: description,
+			sales_potential: sales_potential,
+			seller_name: seller_name,
+			seller_feedback: seller_feedback,
+			watchers: watchers,
+			delivery: delivery,
+			link: url,
+			thumbnail: thumbnail,
+		});
+	});
+
+	$.root().empty();
+	return ebay_products;
+}
+
+function extractProductListVertical($, product_name) {
+	const products = $(
+		"li.s-card.s-card--vertical.s-card--dark-solt-links-blue"
+	);
 	const ebay_products = [];
 
 	products.each((_, element) => {
@@ -447,10 +599,25 @@ export default class ProductsController {
 					.then((response) => {
 						const html = response.data;
 						const $ = cheerio.load(html);
-						const ebay_products = extractProductList(
+						let ebay_products = extractProductListHorizontal(
 							$,
 							product_name
 						);
+
+						if (ebay_products.length === 0) {
+							ebay_products = extractProductListVertical(
+								$,
+								product_name
+							);
+						}
+
+						if (ebay_products.length === 0 || !ebay_products) {
+							res.status(404).json({
+								error: "No products found",
+								details: `No products found for ${product_name}`,
+							});
+							return;
+						}
 						res.json(ebay_products);
 					})
 					.catch((err) => {
